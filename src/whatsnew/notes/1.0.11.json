@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-07",
+  "points": [
+    {
+      "kind": "better",
+      "short": "Allow MyDay again",
+      "title": "MyDay is now signed by Apple: allow it once more",
+      "body": "This update is signed with our Apple Developer ID and checked by Apple, so macOS treats it as a new app and forgets what you allowed before. Until you allow it again, MyDay can't see your windows. Open System Settings › Privacy & Security and, under Screen & System Audio Recording, Accessibility and Full Disk Access, select MyDay, remove it with the minus button, then add it back with plus (it's in Applications) and switch it on. Quit and reopen MyDay. Settings › What MyDay reads says Allowed next to each one once it works. You only do this once."
+    },
+    {
+      "kind": "better",
+      "short": "Asks for missing permissions",
+      "title": "Asks for missing permissions",
+      "body": "After an update, if macOS stops letting MyDay read something, MyDay tells you and takes you straight to the fix."
+    },
+    {
+      "kind": "new",
+      "short": "Pause from the menu bar",
+      "title": "Pause from the menu bar",
+      "body": "The Pause button now sits at the top of the menu bar glance, with a menu: 15 minutes, half an hour, 1 or 2 hours, the rest of today, this week, or until you turn it back on. While paused it reads Paused and offers Resume now. A blinking dot next to Right now shows MyDay is tracking."
+    },
+    {
+      "kind": "better",
+      "short": "Week and Apps match Today",
+      "title": "Week and Apps look like Today",
+      "body": "In the menu bar glance, the Week and Apps tabs now use the same card as Today, with the same numbers. Week shows a column per day, the six totals and your projects. Apps shows the day, then your apps and websites. Apps is now the last tab, and hovering any row opens its breakdown beside the glance, now full width."
+    },
+    {
+      "kind": "new",
+      "short": "Exclude any website",
+      "title": "Exclude any website",
+      "body": "Add a website in Settings › Privacy, or pick Never record in the ··· menu of a site in your day, and MyDay skips it entirely, even in a normal window: no time, title, address or screenshot. Subdomains count too. Time recorded before stays until you delete it."
+    },
+    {
+      "kind": "new",
+      "short": "Add and delete projects",
+      "title": "Add and delete projects in Settings",
+      "body": "In Settings › Projects you can add a project by hand (its name, Personal or Client, and an optional rule that gives it away), click its mark to give it a logo, click its row to see its rules, and delete it with the bin. Deleting a project removes its rules and sorts your past time again."
+    },
+    {
+      "kind": "new",
+      "short": "Delete windows from a block",
+      "title": "Delete windows from a block",
+      "body": "When you open a block, click a window to select it, shift-click to select a range, then press Delete. That time is removed from the block. A window that ran past the block keeps the part outside it. It works from the iPhone too."
+    },
+    {
+      "kind": "new",
+      "short": "Unsorted",
+      "title": "Unsorted, for time MyDay can't place",
+      "body": "When MyDay isn't sure what something was, it now goes into Unsorted instead of being guessed into Work or Play. Unsorted counts toward nothing else, and Quick check asks you about it, with MyDay's best guess already picked. Being unsure of the project no longer makes Work itself unsure."
+    },
+    {
+      "kind": "better",
+      "short": "\"Which project?\"",
+      "title": "\"Which project?\"",
+      "body": "When a Work block has no project, Quick check now asks which project it was."
+    },
+    {
+      "kind": "better",
+      "short": "Folders pick the project",
+      "title": "Folders pick the project",
+      "body": "Work in a Terminal or code editor goes to the project that folder belongs to."
+    },
+    {
+      "kind": "new",
+      "short": "A new welcome",
+      "title": "A new welcome",
+      "body": "Setup is redone: each permission has its own Allow button, and there's a step for your iPhone."
+    },
+    {
+      "kind": "new",
+      "short": "Sorted until",
+      "title": "See how far your day is sorted",
+      "body": "The pill on the home screen says \"Sorted until 16:30\": the last time your iPhone, its app time and any TV reported in. Click it to fetch them right now."
+    },
+    {
+      "kind": "new",
+      "short": "An automatic updates switch",
+      "title": "Choose when to update",
+      "body": "Automatic updates can now be turned off in Settings › Updates and about. MyDay then tells you a new version is ready and installs it when you click Install now."
+    },
+    {
+      "kind": "better",
+      "short": "Claude only reads by default",
+      "title": "Claude only reads your day unless you say so",
+      "body": "When you ask Claude about your day, it can read but not change anything until you allow it in Settings › Claude. If you do, each change it makes is listed with an Undo."
+    },
+    {
+      "kind": "better",
+      "short": "Faster glance and Settings",
+      "title": "The glance and Settings open at once",
+      "body": "The menu bar glance opens the instant you click, and Settings opens on the first click instead of the second."
+    },
+    {
+      "kind": "better",
+      "short": "Hover cards that fit",
+      "title": "Hover cards on the day band",
+      "body": "Hovering a block on the day band shows a card right under it that lists what the block held, including your iPhone and TV apps. It no longer hides behind the Projects card or sits over the wrong block."
+    },
+    {
+      "kind": "better",
+      "short": "Tidier rules",
+      "title": "Tidier rules",
+      "body": "Settings › Rules shows one numbered line per rule: the app's icon, what it matches, and the project. Drag the grip that appears on hover to move a rule anywhere in the list."
+    },
+    {
+      "kind": "better",
+      "short": "More privacy",
+      "title": "More privacy",
+      "body": "Web addresses are saved without the part after the question mark. Private windows are recognised in any browser. MyDay only looks for TVs when you add one. Update checks can be switched off in Settings › Updates, and logos for well-known sites are now built in: MyDay asks no site for its icon unless you switch that on in Settings › Privacy. Syncing through iCloud Drive is off for now: your iPhone and Mac sync over your own Wi-Fi only. Places on iPhone are called Home, Place A, Place B, and nobody is asked where they are."
+    },
+    {
+      "kind": "fixed",
+      "short": "People counted once",
+      "title": "One person, one row",
+      "body": "A chat titled \"(1) Sam\" and the same chat once read were two people on the People card. Now they're one, and window titles show without unread counts or browser notes."
+    },
+    {
+      "kind": "fixed",
+      "short": "iPhone sleep arrives on its own",
+      "title": "Sleep from your iPhone arrives on its own",
+      "body": "With the latest iPhone app, last night's sleep and your day reach the Mac without opening MyDay on the phone, and nights that were missed are read again."
+    },
+    {
+      "kind": "fixed",
+      "short": "iPhone finds your Mac again",
+      "title": "iPhone finds your Mac again",
+      "body": "The iPhone reconnects after your Mac's network address changes."
+    },
+    {
+      "kind": "fixed",
+      "short": "One night per night",
+      "title": "One night per night",
+      "body": "A night tracked by Apple Watch counts as one night, not several."
+    },
+    {
+      "kind": "fixed",
+      "short": "Project logos upload again",
+      "title": "Project logos upload again",
+      "body": "Picking a logo for a project works again."
+    }
+  ]
+}

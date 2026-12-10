@@ -1,0 +1,66 @@
+# Builds the Windows installer (unsigned NSIS setup .exe) on GitHub's free windows-latest runner.
+# Run it from the Actions tab ("Run workflow"), or push to a windows/* or feat/windows-* branch.
+# The installer is attached to the run as the "MyDay-windows" artifact.
+#
+# Not signed: Windows SmartScreen shows "Windows protected your PC" the first time; testers click
+# "More info" then "Run anyway". Installs per user (no admin) to %LOCALAPPDATA%\MyDay.
+# Not in the auto-update feed yet: testers install new builds by hand.
+name: Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version shown in the app (x.y.z)"
+        required: false
+        default: "1.1.0"
+  push:
+    branches: ["windows/**", "feat/windows-**"]
+
+# The build only reads the repo.
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version || '1.1.0' }}
+    steps:
+      # Actions are pinned to the exact commit behind each tag, so a moved tag cannot change the build.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: ". -> src-tauri/target"
+
+      # `npm ci` installs exactly what package-lock.json says, or fails.
+      - name: Install JS packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit tests (Windows capture)
+        working-directory: src-tauri
+        run: cargo test --lib capture::windows
+
+      - name: Build the installer
+        shell: bash
+        run: npx tauri build --bundles nsis --config "{\"version\":\"$VERSION\"}"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: MyDay-windows
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

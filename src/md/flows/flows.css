@@ -1,0 +1,90 @@
+/* Onboarding flows review page (#flows): ink controls, orange only as an accent. */
+.fl { --accent: #ff6a1a; --bar: 44px; --side: 300px; min-height: 100vh; background: var(--bg); color: var(--fg); font-family: var(--sans); }
+
+/* One slim bar: mark, title, the two flows, back. */
+.fl-head { position: sticky; top: 0; z-index: 5; height: var(--bar); box-sizing: border-box; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.fl-bar { height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+.fl-bar h1 { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; margin: 0; white-space: nowrap; }
+.fl-private { font-weight: 500; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; white-space: nowrap; cursor: help; }
+.fl-flows { display: inline-flex; gap: 2px; margin-left: 14px; padding: 2px; background: var(--sunk); border-radius: 999px; }
+.fl-flows button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 500; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.fl-flows button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.fl-back { margin-left: auto; }
+.fl .fl-side .m-btn, .fl .fl-head .m-btn { padding: 3px 12px; font-size: 12px; }
+
+/* The side panel: scenario switches, then the checks. */
+.fl-side { position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); overflow: auto; box-sizing: border-box; border-left: 1px solid var(--line); background: var(--surface); padding: 16px 18px 32px; }
+.fl-side h2 { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: -.01em; margin: 0; }
+.fl-controls { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.fl-seg { display: flex; flex-direction: column; gap: 4px; }
+.fl-seg-l { font-size: 11px; color: var(--muted); }
+.fl-seg > div { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); }
+.fl-seg button { flex: 1; border: 0; border-right: 1px solid var(--line); background: transparent; font: inherit; font-size: 12px; padding: 4px 6px; color: var(--fg); cursor: pointer; white-space: nowrap; }
+.fl-seg button:last-child { border-right: 0; }
+.fl-seg button[aria-checked="true"] { background: var(--fg); color: var(--bg); }
+
+.fl-main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); align-items: start; }
+.fl-board { padding: 16px 24px 48px; display: flex; flex-wrap: wrap; gap: 22px 20px; align-items: flex-start; }
+
+.fl-div { flex: 0 0 100%; display: flex; align-items: baseline; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fl-div:first-child { border-top: 0; padding-top: 0; }
+.fl-div b { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; }
+.fl-div b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin: 0 8px 2px 0; }
+.fl-div span { color: var(--muted); font-size: 12.5px; }
+
+/* A step that does not happen in this scenario: a slim note at frame height, aligned with the frames. */
+.fl-skip { align-self: stretch; width: 150px; margin-top: 26px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.4; color: var(--muted); display: flex; flex-direction: column; gap: 4px; background: var(--surface); max-height: 200px; }
+.fl-skip b { color: var(--fg); font-weight: 600; }
+
+.fl-card { display: flex; flex-direction: column; gap: 6px; }
+.fl-card-top { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.fl-n { color: var(--muted); font-family: var(--mono); }
+.fl-dev { border-radius: 999px; padding: 0 8px; line-height: 20px; font-weight: 500; background: var(--sunk); color: var(--fg); }
+.fl-todo-tag { border-radius: 999px; padding: 0 8px; line-height: 18px; font-weight: 500; color: var(--accent); border: 1px dashed var(--accent); }
+.fl-open { margin-left: auto; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.fl-open:hover { color: var(--fg); }
+
+.fl-screen { position: relative; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-card); border: 1px solid var(--line); }
+.fl-screen.mac { border-radius: 10px; }
+.fl-screen.phone { border-radius: 26px; border: 5px solid #1b1c1d; box-sizing: content-box; }
+.fl-screen iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--bg); }
+
+.fl-card.todo .fl-screen { background: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, var(--sunk) 70%, transparent) 10px 20px); border: 2px dashed var(--faint); box-shadow: none; }
+.fl-card.todo .fl-screen.mac { border-width: 1px; }
+.fl-card.todo .fl-screen.phone { border: 5px dashed var(--line); border-radius: 26px; }
+.fl-sketch { display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 14px; box-sizing: border-box; font-size: 12px; color: var(--muted); text-align: center; }
+.fl-sketch .h { font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: -.02em; color: var(--fg); }
+
+.fl-cap { font-size: 12px; line-height: 1.4; }
+.fl-cap b { display: block; font-weight: 600; font-size: 12.5px; margin: 2px 0 3px; }
+.fl-cap p { margin: 0 0 4px; color: var(--muted); }
+.fl-cap .k { color: var(--fg); font-weight: 500; }
+.fl-cap ul { margin: 2px 0 0; padding-left: 16px; }
+.fl-cap li { margin: 1px 0; }
+.fl-note { border-left: 2px solid var(--accent); padding-left: 8px; margin-top: 6px !important; }
+
+.fl-checks-head { display: flex; align-items: center; justify-content: space-between; }
+.fl-sum { margin: 8px 0 2px; font-size: 12.5px; }
+.fl-checks > .m-small { font-size: 11.5px; line-height: 1.4; margin: 0; }
+.fl-sum .ok { color: var(--live); }
+.fl-sum .bad { color: #c0392b; }
+.fl-sum .todo { color: var(--accent); }
+.fl-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.fl-check { display: flex; gap: 9px; font-size: 12.5px; line-height: 1.35; }
+.fl-check small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+.fl-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--sunk); color: var(--muted); }
+.fl-check.pass .fl-dot, .fl-check.built .fl-dot { background: var(--live); color: #fff; }
+.fl-check.fail .fl-dot { background: #c0392b; color: #fff; }
+.fl-check.todo .fl-dot { background: transparent; border: 1.5px dashed var(--accent); color: var(--accent); }
+.fl-check.running .fl-dot { animation: fl-pulse 1s ease-in-out infinite; }
+@keyframes fl-pulse { 50% { opacity: .4; } }
+.fl-host { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.fl-lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(20, 20, 24, .55); display: grid; place-items: center; }
+.fl-lb-in { background: var(--surface); border-radius: 14px; padding: 14px; box-shadow: var(--shadow-big); }
+.fl-lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+
+@media (max-width: 1000px) {
+  .fl-main { grid-template-columns: 1fr; }
+  .fl-side { position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
+}

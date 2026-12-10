@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-09",
+  "points": [
+    {
+      "kind": "new",
+      "short": "One panel for everything",
+      "title": "One panel for every block, app, site and project",
+      "body": "Click anything on your day, a block, a category, an app, a site or a project, and the same panel opens with its total, when it happened and everything in it. Click a label to move it somewhere else; moved rows stay striped so you can see what you changed. Open a row to see its sessions."
+    },
+    {
+      "kind": "better",
+      "short": "Update now, in Settings",
+      "title": "Check for updates, then Update now",
+      "body": "Settings › Updates has a Check for updates button. When a new version is waiting, it turns into Update now, which installs it and restarts MyDay right away instead of waiting until you step away."
+    },
+    {
+      "kind": "fixed",
+      "short": "Sleep stops guessing late",
+      "title": "Your iPhone uses its own night first",
+      "body": "When Apple Health has your night, MyDay now uses it straight away on whichever device has it, without waiting for the Mac. When it has to guess, it guesses from every device you use, says which ones (\"Last use: Mac 01:17 · First use: iPhone 07:49\") and tells you when a device hasn't synced yet, so a guess may end too late. Your iPhone also asks for Motion & Fitness, to tell when you got up."
+    },
+    {
+      "kind": "new",
+      "short": "Calendar: Week and Month together",
+      "title": "A cleaner top bar, and one Calendar for Week and Month",
+      "body": "The top bar is simpler: your day between the arrows on the left, the MyDay logo in the middle, and what's left to check, Calendar and Settings on the right. Calendar shows this week and this month side by side, each with its own arrows. While MyDay is still reading your history, the days it hasn't reached yet show as loading."
+    },
+    {
+      "kind": "better",
+      "short": "Tidier tiles under your day",
+      "title": "Tidier tiles under your day",
+      "body": "Work and Play now line up. The Everything else tile shows its total, with Other and Untracked as small cards inside it, like projects inside Work."
+    },
+    {
+      "kind": "better",
+      "short": "Says when macOS blocks it",
+      "title": "MyDay tells you when macOS blocks a permission",
+      "body": "When macOS stops letting MyDay see your screen or your files, a red Permissions chip appears in the top bar. It opens Settings › Permissions, which shows each permission, what MyDay can't do without it, and how to fix it. After an update, switching a permission off and on isn't enough: remove MyDay with − and add it back with +."
+    },
+    {
+      "kind": "better",
+      "short": "Project sites count",
+      "title": "Sites named after your project count toward it",
+      "body": "A site whose address carries a project's name, like trymyday.com for MyDay or fernhill.app for Fernhill, now counts toward that project, just like a window title that names it."
+    }
+  ]
+}

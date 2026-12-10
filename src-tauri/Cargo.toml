@@ -1,0 +1,75 @@
+[package]
+name = "myday"
+version = "1.1.2"
+description = "Myday: where each minute of your day went"
+edition = "2021"
+
+[lib]
+name = "myday_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43", features = ["bundled"] }
+url = "2"
+base64 = "0.22"
+log = "0.4"
+myday-core = { path = "../crates/myday-core" }
+chrono = "0.4"
+iana-time-zone = "0.1"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
+tauri-plugin-updater = "2"
+mdns-sd = "0.13"
+# TV reads speak the adb protocol themselves: nobody installs Android's adb (Homebrew, Terminal).
+adb_client = { version = "4.0.1", default-features = false }
+rsa = { version = "0.10.0", default-features = false, features = ["encoding", "getrandom", "std"] }
+rand = { version = "0.10.4", default-features = false, features = ["sys_rng"] }
+resvg = "0.45"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+tauri-plugin-phone = { path = "../crates/tauri-plugin-phone" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSProcessInfo", "NSURL", "NSArray", "NSGeometry"] }
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSRunningApplication", "NSSharingService", "NSView", "NSResponder", "NSAppearance", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl"] }
+core-foundation = "0.10"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Registry",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
+windows = { version = "0.62", features = [
+  "Foundation_Collections",
+  "Graphics_Imaging",
+  "Media_Ocr",
+  "Storage_Streams",
+  "Win32_System_Com",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
+] }
+windows-future = "0.3"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+
+[dev-dependencies]
+libc = "0.2"

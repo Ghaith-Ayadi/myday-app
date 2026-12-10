@@ -1,0 +1,853 @@
+/* Home-screen explorations (home-a.html, home-b.html). Scoped to .hx so nothing leaks into the app.
+   Max font weight 600. */
+
+.hx {
+  --paper: #fffdf8; --ink: #1b1c1d; --soft: #66686c; --faint: #a3a5a8; --line: #e8e6e0; --bg: #f5f3ee; --sunk: #edeae3;
+  --work: #3d7be0; --play: #f2a531; --sleep: #9b5cc4; --move: #4fb286; --people: #ef6f5e; --other: #a7a29a; --untracked: #e4e1da; --away: #e4e1da;
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --shadow: 0 1px 0 rgba(30, 25, 10, .04), 0 22px 44px -30px rgba(30, 25, 10, .35);
+  --spring: cubic-bezier(.22, 1.3, .36, 1);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color: var(--ink); background: var(--bg); min-height: 100vh;
+}
+/* Dark since Dec 10 (round 6, "Pulse" board E): near-black ground, vivid category colours. Dark is the
+   default (Ayadi, Dec 10); light only with data-theme="light" (?theme=light on the preview pages). */
+:root:not([data-theme="light"]) .hx {
+  --paper: #151517; --ink: #f2f1ee; --soft: #9fa1a5; --faint: #6b6d70; --line: #26262a; --bg: #0d0d0f; --sunk: #1e1e22;
+  --work: #5b82ff; --play: #ffc21a; --sleep: #8a78f0; --move: #2fd08a; --people: #ff7ab3; --other: #8a8c90; --untracked: #17171a; --away: #17171a;
+  --shadow: 0 1px 0 rgba(255, 255, 255, .03), 0 22px 44px -30px rgba(0, 0, 0, .9);
+}
+html.m-page body:has(.hx) { background: var(--bg); }
+/* The app's own pieces on this page (quick check, Settings, menus) take the home's dark palette (Ayadi, Dec 10). */
+:root[data-theme="dark"].m-page {
+  --bg: #0d0d0f; --surface: #151517; --sunk: #1e1e22; --fg: #f2f1ee; --muted: #9fa1a5; --faint: #6b6d70; --line: #26262a;
+}
+:root[data-theme="dark"].m-page .m-modal-scrim { background: rgba(0, 0, 0, .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+:root[data-theme="dark"].m-page .m-modal { box-shadow: 0 0 0 1px rgba(255, 255, 255, .04), 0 40px 90px -30px rgba(0, 0, 0, .9); }
+:where(.hx) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.hx-msg { padding: 80px; text-align: center; font-size: 15px; color: #888; }
+
+/* ===================================================================================== */
+/* Option A: Journal                                                                      */
+/* ===================================================================================== */
+.hx-a { padding: 0 0 80px; }
+.hxa-main { max-width: 1280px; margin: 0 auto; padding: 28px 40px 0; } /* the space the MyDay wordmark used to hold */
+
+/* header strip: sticky, bordered */
+.hxa-top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
+.hxa-top-in { max-width: 1280px; margin: 0 auto; padding: 10px 40px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; }
+.hx button.hxa-brand { display: inline-flex !important; align-items: center; gap: 11px; font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -.03em; margin-top: 30px; }
+.hxa-left { justify-self: start; display: inline-flex; align-items: center; gap: 14px; }
+.hxa-seg { position: relative; }
+.hxa-mid { display: inline-flex; align-items: center; gap: 18px; }
+.hxa-seg { display: inline-flex; background: var(--sunk); border-radius: 999px; padding: 3px; }
+.hxa-seg button { padding: 6px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 500; color: var(--soft); transition: color .2s, background .2s; }
+.hxa-seg button:hover { color: var(--ink); }
+.hxa-seg button.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+.hxa-picker { display: inline-flex; align-items: center; gap: 6px; }
+.hxa-arrow { width: 34px; height: 34px; border-radius: 50%; display: grid !important; place-items: center; font-size: 16px; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), 0 6px 14px -10px rgba(0,0,0,.35); text-align: center !important; transition: transform .25s var(--spring); }
+.hxa-arrow:hover:not(:disabled) { transform: scale(1.1); }
+.hxa-arrow:disabled { opacity: .3; cursor: default; }
+.hxa-when { display: grid !important; text-align: center !important; justify-items: center; min-width: 132px; line-height: 1.05; padding: 0 4px !important; }
+.hxa-when b { font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -.03em; }
+.hxa-when small { font-size: 12px; color: var(--soft); margin-top: 0; }
+.hx button.hxa-dome { justify-self: center; display: grid !important; place-items: center; transition: transform .25s var(--spring); }
+.hx button.hxa-dome:hover { transform: translateY(-1px) rotate(-4deg); }
+.hxa-actions { justify-self: end; display: inline-flex; gap: 8px; align-items: center; }
+.hx button.hxa-chip { border-radius: 999px; padding: 7px 14px !important; font-size: 13px; font-weight: 500; display: inline-flex !important; align-items: center; gap: 7px; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line); transition: transform .2s var(--spring); white-space: nowrap; }
+.hxa-chip:hover { transform: translateY(-1px); }
+/* "2 Permissions": red, beside "11 to check", while macOS refuses something MyDay needs. */
+.hx button.hxa-chip.perms { --red: #e5484d; color: color-mix(in srgb, var(--red) 80%, var(--ink)); background: color-mix(in srgb, var(--red) 9%, var(--paper)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 35%, transparent); }
+.hxa-chip.perms i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
+.hxa-chip.ask i { width: 7px; height: 7px; border-radius: 50%; background: var(--play); box-shadow: 0 0 0 3px color-mix(in srgb, var(--play) 25%, transparent); }
+.hxa-menu { position: relative; }
+.hxa-gear { width: 36px; height: 36px; border-radius: 50%; display: grid !important; place-items: center; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line); color: var(--soft) !important; transition: transform .3s var(--spring), color .2s; }
+.hxa-gear:hover, .hxa-gear.on { color: var(--ink) !important; }
+.hxa-gear:hover { transform: rotate(-12deg); }
+.hxa-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 290px; background: var(--paper); border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 24px 50px -20px rgba(0,0,0,.35); padding: 6px; display: grid; animation: hxa-drop .22s var(--ease) both; transform-origin: top right; }
+.hxa-pop button { display: grid !important; gap: 1px; padding: 9px 12px !important; border-radius: 10px; }
+.hxa-pop button:hover, .hxa-pop button.on { background: var(--sunk) !important; }
+.hxa-pop b { font-weight: 500; font-size: 14px; }
+.hxa-pop small { font-size: 12.5px; color: var(--soft); }
+.hxa-pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 8px; }
+@keyframes hxa-drop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+
+/* hero: the sentence on the left, the tiles on the right */
+.hxa-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 48px; align-items: center; padding: 22px 0 26px; }
+.hxa-hero-text { animation: hxa-rise .7s var(--ease) both; }
+.hxa-kicker { margin: 0 0 10px; color: var(--soft); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+.hxa-settling { --pc: var(--move); font-size: 12px; color: color-mix(in srgb, var(--pc) 70%, var(--ink)); background: color-mix(in srgb, var(--pc) 15%, transparent); border-radius: 999px; padding: 1px 9px; cursor: help; white-space: nowrap; }
+.hxa-settling.warn { --pc: var(--play); }
+/* The device chips ("Computer · sorted 21:01", "Phone · synced 20:53", "TV · synced 20:40"):
+   buttons that sort the day again, each with its small glyph. */
+.hxa-settle-btn { font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .15s var(--ease), color .15s var(--ease); }
+.hxa-pill-ico { flex: none; opacity: .85; }
+/* Their row: across the page above the hero, one line at every window width (the Day window is
+   never under 900 px, and three chips take about 540). */
+.hxa-chips { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 20px; white-space: nowrap; animation: hxa-rise .7s var(--ease) both; }
+.hxa-chips + .hxa-hero { padding-top: 6px; }
+.hxa-settle-btn:hover { background: color-mix(in srgb, var(--pc) 24%, transparent); }
+.hxa-settle-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--pc) 60%, transparent); outline-offset: 2px; }
+.hxa-settle-btn.busy { cursor: progress; animation: hxa-settle-pulse 1.1s ease-in-out infinite; }
+@keyframes hxa-settle-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .hxa-settle-btn.busy { animation: none; } }
+.hxa-hero h1 { font-family: var(--display); font-weight: 600; font-size: clamp(32px, 3.3vw, 46px); line-height: 1.05; letter-spacing: -.035em; margin: 0; max-width: 15ch; text-wrap: balance; }
+.hxa-hero mark { background: none; color: inherit; position: relative; white-space: nowrap; z-index: 0; }
+.hxa-hero mark::before {
+  content: ""; position: absolute; left: -.06em; right: -.08em; bottom: .04em; height: .38em; z-index: -1; border-radius: .12em .3em .18em .26em;
+  background: color-mix(in srgb, var(--mk) 26%, transparent); transform: skew(-8deg) rotate(-1deg); transform-origin: left;
+  animation: hxa-swipe .8s var(--ease) .35s both;
+}
+.hxa-lede { font-size: 17px; line-height: 1.6; color: var(--soft); max-width: 36em; margin: 16px 0 0; }
+.hxa-word { color: var(--ink) !important; font-weight: 500 !important; border-bottom: 2px solid var(--c) !important; padding: 0 1px !important; line-height: 1.2; transition: background .2s; border-radius: 3px 3px 0 0; }
+.hxa-word:hover { background: color-mix(in srgb, var(--c) 14%, transparent) !important; }
+@keyframes hxa-swipe { from { transform: skew(-8deg) rotate(-1deg) scaleX(0); } }
+@keyframes hxa-rise { from { opacity: 0; transform: translateY(10px); } }
+
+.hxa-hero-side { display: grid; gap: 12px; align-content: start; min-width: 0; container-type: inline-size; }
+.hxa-bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.hxa-tile { --c: var(--other); display: flex !important; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px !important; min-height: 106px; border-radius: 18px; background: color-mix(in srgb, var(--c) 7%, var(--paper)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 13%, var(--line)); overflow: hidden; transition: transform .3s var(--spring), box-shadow .2s; animation: hxb-pop .6s var(--spring) both; text-align: left; }
+.hxa-tile:nth-child(2) { animation-delay: .05s; } .hxa-tile:nth-child(3) { animation-delay: .1s; } .hxa-tile:nth-child(4) { animation-delay: .15s; } .hxa-tile:nth-child(5) { animation-delay: .2s; }
+button.hxa-tile:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, var(--line)), var(--shadow); }
+.hxa-tile.wide { grid-column: span 2; }
+.hxa-tile.work { --c: var(--work); } .hxa-tile.play { --c: var(--play); } .hxa-tile.people { --c: var(--people); } .hxa-tile.sleep { --c: var(--sleep); }
+.hxa-tile.quiet { background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line); }
+.hxa-tile.quiet .row { flex-direction: column; gap: 4px; margin-top: auto; }
+.hxa-tile .subs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
+.hx .hxa-tile .proj.sub { font: inherit; color: inherit; text-align: left; cursor: default; }
+.hx .hxa-tile button.proj.sub { cursor: pointer; }
+.hxa-tile .proj .sw { width: 22px; height: 22px; border-radius: 7px; flex: none; }
+.hxa-tile .proj .sw.other { background: color-mix(in srgb, var(--other) 55%, var(--paper)); }
+.hxa-tile .proj .sw.free { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--soft) 30%, transparent) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px var(--line); }
+.hxa-tile .k { font-size: 12.5px; font-weight: 500; color: var(--soft); display: inline-flex; align-items: center; gap: 6px; }
+.hxa-tile .k::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.hxa-tile.quiet .k::before { display: none; }
+.hxa-tile .big { font-family: var(--display); font-weight: 600; font-size: 28px; letter-spacing: -.04em; line-height: 1.05; }
+.hxa-tile.work { flex-direction: row !important; flex-wrap: wrap; align-items: flex-end; align-content: flex-start; column-gap: 14px; }
+/* Work's label and number sit where every other tile's do; its projects line up with the number. */
+.hxa-tile.work .projs { align-self: flex-end; }
+.hxa-tile.work .k { width: 100%; }
+.hxa-tile .projs { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; justify-content: flex-end; }
+.hxa-tile .proj { display: inline-flex; align-items: center; gap: 7px; background: var(--paper); border-radius: 12px; padding: 4px 9px 4px 4px; box-shadow: 0 0 0 1px var(--line); transition: transform .2s var(--spring); }
+.hxa-tile .proj:hover { transform: translateY(-2px); }
+.hxa-tile .proj .m-pmark { border-radius: 7px; }
+.hxa-tile .proj b { display: block; font-weight: 500; font-size: 12.5px; line-height: 1.15; }
+.hxa-tile .proj small { display: block; color: var(--soft); font-size: 11.5px; }
+.hxa-tile .logos { display: flex; gap: 5px; margin-top: auto; padding-top: 8px; }
+.hxa-tile .logos > span { transition: transform .2s var(--spring); }
+.hxa-tile .logos > span:hover { transform: translateY(-3px) rotate(-4deg); }
+.hxa-tile .faces { display: flex; align-items: center; margin-top: auto; padding-top: 8px; }
+.hxa-tile .faces i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 9.5px; font-weight: 600; color: #fff; background: var(--people); box-shadow: 0 0 0 2px color-mix(in srgb, var(--people) 7%, var(--paper)); margin-right: -6px; position: relative; }
+.hxa-tile .faces i:nth-child(2) { filter: hue-rotate(25deg); } .hxa-tile .faces i:nth-child(3) { filter: hue-rotate(-30deg); }
+.hxa-tile .faces small { margin-left: 14px; color: var(--soft); font-size: 12px; }
+.hxa-tile .sl { margin-top: auto; padding-top: 8px; font-size: 12.5px; color: var(--soft); display: inline-flex; align-items: center; gap: 6px; }
+.hxa-tile .moon { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset -4px -2px 0 0 var(--sleep); transform: rotate(-20deg); }
+.hxa-tile .row { display: flex; gap: 18px; font-size: 13px; color: var(--soft); margin-top: 2px; }
+.hxa-tile .row b { font-family: var(--display); font-weight: 600; font-size: 19px; letter-spacing: -.03em; color: var(--ink); margin-right: 3px; }
+.hxa-tile .row button:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@keyframes hxb-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+
+/* the band */
+.hxa-band { position: relative; padding: 6px 0 24px; animation: hxa-rise .7s var(--ease) .1s both; }
+.hxa-band-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.hxa-legend { display: inline-flex; gap: 14px; font-size: 12.5px; color: var(--soft); }
+.hxa-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hxa-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.hxa-expand { display: inline-flex !important; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; padding: 6px 12px !important; border-radius: 999px; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line); transition: transform .2s var(--spring); }
+.hxa-expand:hover { transform: translateY(-1px); }
+.hxa-expand svg { transition: transform .3s var(--spring); }
+.hxa-band.open .hxa-expand svg { transform: rotate(180deg); }
+.hxa-band .pips { position: relative; height: 14px; margin-bottom: 4px; }
+.hxa-band .pips i { position: absolute; top: 3px; height: 8px; border-radius: 8px; background: var(--people); cursor: pointer; transition: transform .2s var(--spring), box-shadow .2s; }
+.hxa-band .pips i:hover { transform: scaleY(1.6); box-shadow: 0 0 0 3px color-mix(in srgb, var(--people) 25%, transparent); z-index: 2; }
+.hxa-band .track { position: relative; height: 58px; border-radius: 16px; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 4%, transparent) 6px 7px), var(--sunk); overflow: hidden; }
+.hxa-band .run { position: absolute; top: 0; bottom: 0; background: var(--c) !important; border-right: 2px solid var(--bg) !important; display: flex !important; align-items: center; padding: 0 !important; overflow: hidden; transition: filter .2s, transform .25s var(--spring); animation: hxa-grow .9s var(--ease) both; }
+.hxa-band .run.est:not(.untracked) { background: repeating-linear-gradient(135deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 55%, transparent) 6px 11px) !important; }
+.hxa-band .run.untracked { background: transparent !important; }
+.hxa-band .run.untracked:hover { background: color-mix(in srgb, var(--ink) 5%, transparent) !important; }
+.hxa-band .run:not(.untracked):hover { filter: brightness(1.1) saturate(1.1); transform: scaleY(1.06); z-index: 2; box-shadow: 0 0 0 2px var(--paper); }
+/* No padding on the run itself: with border-box, padding is a floor on the width, and a 10-minute
+   run became 26px wide and lay over its neighbours (the later one won the hover). The label pads. */
+.hxa-band .run span { color: #fff; font-weight: 500; font-size: 13px; white-space: nowrap; pointer-events: none; padding: 0 12px; }
+.hxa-band .run span em { font-style: normal; opacity: .78; margin-left: 4px; }
+.hxa-band .run.untracked span { color: var(--faint); }
+.hxa-band .hl { position: absolute; top: 0; bottom: 0; border-radius: 6px; box-shadow: inset 0 0 0 3px var(--ink); pointer-events: none; z-index: 3; }
+.hxa-band .now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); transform: translateX(-1px); z-index: 3; pointer-events: none; }
+.hxa-band .now span { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 600; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 1px 6px; }
+.hxa-band .hours { position: relative; height: 18px; margin-top: 8px; font-size: 12px; color: var(--soft); }
+.hxa-band .hours span { position: absolute; transform: translateX(-50%); }
+.hxa-band .hours span:first-child { transform: none; }
+.hxa-band .hours span.minor { color: var(--faint); font-size: 11px; }
+@keyframes hxa-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.hxa-lanes { display: grid; gap: 10px; margin-top: 10px; padding: 12px 0 0; border-top: 1px dashed var(--line); animation: hxa-drop .3s var(--ease) both; transform-origin: top; }
+.hxa-lanes .lane { display: grid; gap: 4px; }
+.hxa-lanes .lname { font-size: 12.5px; font-weight: 500; display: flex; gap: 8px; align-items: baseline; line-height: 1.15; }
+.hxa-lanes .lname small { font-weight: 400; font-size: 11.5px; color: var(--faint); }
+.hxa-lanes .ltrack { position: relative; height: 20px; border-radius: 6px; background: var(--sunk); }
+.hxa-lanes .seg { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; background: var(--c) !important; transition: transform .2s var(--spring), box-shadow .2s; }
+.hxa-lanes .seg.est { background: repeating-linear-gradient(135deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 55%, transparent) 5px 9px) !important; }
+.hxa-lanes .seg:hover { transform: scaleY(1.45); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--c); z-index: 2; }
+/* Body: a wake-up inside a night is a lighter slice; it never cuts the bar. */
+.hxa-lanes .seg.night { overflow: hidden; }
+.hxa-lanes .seg.night .wake { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--c) 35%, var(--sunk)); }
+/* Body: steps of each awake hour, bottom-aligned, as tall as the hour was busy. */
+.hxa-lanes .steps { position: absolute; bottom: 2px; height: calc((100% - 4px) * var(--h)); border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--move) 45%, transparent); box-shadow: inset -1px 0 0 var(--sunk); }
+.hxa-lanes .steps:hover { background: color-mix(in srgb, var(--move) 70%, transparent); }
+.hxa-lanes .lnow { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .5; pointer-events: none; }
+.hxa-replay { padding-top: 6px; border-top: 1px solid var(--line); margin-top: 4px; }
+
+.hxa-tip { position: fixed; z-index: 60; pointer-events: none; min-width: 200px; max-width: 320px; background: var(--paper); border-radius: 14px; padding: 11px 13px 10px; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -18px rgba(0,0,0,.45); display: grid; gap: 2px; font-size: 13px; animation: hxa-tipin .14s var(--ease) both; }
+.hxa-tip b { font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 7px; }
+.hxa-tip b::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+.hxa-tip .when { color: var(--soft); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.hxa-tip ul { list-style: none; margin: 7px 0 0; padding: 7px 0 0; border-top: 1px solid var(--line); display: grid; gap: 3px; }
+.hxa-tip li { display: flex; gap: 10px; justify-content: space-between; }
+.hxa-tip li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hxa-tip li em { font-style: normal; color: var(--soft); flex: none; }
+.hxa-tip small { color: var(--faint); font-size: 11.5px; margin-top: 6px; }
+@keyframes hxa-tipin { from { opacity: 0; } }
+
+/* the story and the rail */
+.hxa-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 52px; margin-top: 18px; align-items: start; }
+.hxa-part { margin-bottom: 24px; }
+.hxa-part h2 { font-family: var(--display); font-weight: 600; font-size: 24px; letter-spacing: -.025em; margin: 0 0 10px; display: flex; align-items: baseline; gap: 12px; }
+.hxa-part h2 span { font-family: "Inter", sans-serif; font-weight: 400; font-size: 14px; color: var(--faint); letter-spacing: 0; }
+.hxa-part ol { list-style: none; margin: 0; padding: 0; position: relative; }
+.hxa-part ol::before { content: ""; position: absolute; left: 63px; top: 10px; bottom: 10px; width: 2px; background: var(--line); border-radius: 2px; }
+.hxa-moment { display: grid; grid-template-columns: 52px 1fr; gap: 26px; align-items: start; position: relative; padding: 5px 0; }
+.hxa-moment::before { content: ""; position: absolute; left: 58px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px var(--bg); }
+.hxa-moment .t { font-size: 14px; color: var(--soft); padding-top: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.hxa-moment .body { display: grid !important; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; width: 100%; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); border-radius: 16px; padding: calc(12px + var(--grow) * 12px) 18px !important; position: relative; overflow: hidden; transition: transform .25s var(--spring), box-shadow .2s; }
+.hxa-moment .body::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.hxa-moment .body:hover { transform: translateX(4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, var(--line)), var(--shadow); }
+.hxa-moment .title { font-family: var(--display); font-weight: 500; font-size: 17px; letter-spacing: -.015em; line-height: 1.2; grid-column: 1; }
+.hxa-moment .len { grid-column: 2; grid-row: 1; font-size: 13.5px; font-weight: 500; color: var(--soft); background: var(--sunk); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.hxa-moment .meta { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--soft); min-width: 0; }
+.hxa-moment .apps { display: inline-flex; gap: 3px; flex: none; }
+.hxa-moment .proj { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--ink); background: var(--sunk); border-radius: 999px; padding: 2px 9px 2px 4px; }
+.hxa-moment .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); }
+.hxa-moment .extra { grid-column: 1 / -1; font-size: 12px; color: var(--faint); }
+.hxa-gap { padding: 6px 0 6px 86px; font-size: 13px; color: var(--faint); position: relative; }
+.hxa-gap::before { content: ""; position: absolute; left: 63px; top: 0; bottom: 0; width: 2px; background: repeating-linear-gradient(to bottom, var(--bg) 0 3px, transparent 3px 7px); }
+.hxa-sleep { display: grid; grid-template-columns: 52px 1fr; gap: 26px; align-items: center; position: relative; padding: 5px 0; }
+.hxa-sleep::before { content: ""; position: absolute; left: 58px; top: 50%; margin-top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--sleep); box-shadow: 0 0 0 4px var(--bg); }
+.hxa-sleep .t { font-size: 14px; color: var(--soft); text-align: right; }
+.hxa-sleep .body { display: flex !important; align-items: center; gap: 14px; padding: 13px 18px !important; border-radius: 16px; color: var(--ink); background: linear-gradient(100deg, color-mix(in srgb, var(--sleep) 16%, var(--paper)), color-mix(in srgb, var(--sleep) 4%, var(--paper)) 70%) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sleep) 22%, var(--line)); font-size: 15px; width: 100%; }
+.hxa-sleep b { font-family: var(--display); font-weight: 500; font-size: 17px; letter-spacing: -.015em; }
+.hxa-sleep small { display: block; font-size: 13px; color: var(--soft); margin-top: 2px; }
+.hxa-sleep .moon { width: 28px; height: 28px; border-radius: 50%; flex: none; box-shadow: inset -8px -3px 0 0 var(--sleep); transform: rotate(-20deg); }
+/* A workout in the story: the sleep row in Move's color, a plain dot for the moon. */
+.hxa-move { --sleep: var(--move); }
+.hxa-move .moon { width: 14px; height: 14px; margin: 0 7px; box-shadow: none; background: var(--move); transform: none; }
+.hxa-empty { font-size: 16px; color: var(--soft); }
+
+.hxa-rail { display: grid; gap: 14px; position: sticky; top: 84px; }
+.hxa-card { background: var(--paper); border-radius: 20px; padding: 16px 16px 14px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); }
+.hxa-card h3 { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; }
+.hxa-card h3 span { font-family: "Inter", sans-serif; font-weight: 400; font-size: 13px; color: var(--faint); }
+.hxa-foot { margin: 10px 4px 0; font-size: 13px; color: var(--soft); }
+.hxa-list { display: grid; gap: 2px; }
+.hxa-row { display: flex !important; align-items: center; gap: 12px; padding: 6px 8px !important; border-radius: 10px; }
+button.hxa-row:hover { background: var(--sunk) !important; }
+.hxa-row .n { flex: 1; font-size: 14.5px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hxa-row.sm .n { font-size: 13.5px; font-weight: 400; }
+.hxa-row .v { color: var(--soft); font-size: 13.5px; }
+.hxa-row .m-pmark { border-radius: 7px; }
+.hxa-dev { font-size: 11px; font-weight: 500; color: var(--soft); background: var(--sunk); border-radius: 6px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 5px; min-width: 60px; }
+.hxa-dev::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.hxa-dev.live::before { background: #2fb26a; }
+.hxa-logos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.hxa-logo { display: grid !important; justify-items: center; gap: 3px; padding: 10px 4px 8px !important; border-radius: 14px; text-align: center !important; transition: transform .25s var(--spring), background .2s; min-width: 0; }
+.hxa-logo:hover { background: var(--sunk) !important; transform: translateY(-2px); }
+.hxa-logo .n { font-size: 12.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
+.hxa-logo .v { font-size: 12px; color: var(--faint); }
+.hxa-logo .m-logo-tile, .hxa-logo .m-ico { border-radius: 10px; }
+.hxa-more { margin: 8px 4px 0; font-size: 13px; font-weight: 500; color: var(--soft) !important; }
+.hxa-more:hover { color: var(--ink) !important; }
+.hxa-faces { display: flex; flex-wrap: wrap; gap: 6px; }
+.hxa-face { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; background: color-mix(in srgb, var(--people) 9%, var(--paper)); border-radius: 999px; padding: 3px 11px 3px 3px; }
+.hxa-face i { width: 22px; height: 22px; border-radius: 50%; background: var(--people); color: #fff; font-style: normal; font-size: 9.5px; font-weight: 600; display: grid; place-items: center; }
+.hxa-note { font-size: 12px; color: var(--faint); margin: 2px 6px; }
+
+/* week, month and the settings pages */
+.hxa-sheet { padding: 22px 0 0; }
+.hxa-sheet-head { margin-bottom: 22px; }
+.hxa-sheet-head h1 { font-family: var(--display); font-weight: 600; font-size: 38px; letter-spacing: -.035em; margin: 0; }
+.hxa-sheet-head p { margin: 6px 0 0; color: var(--soft); font-size: 15px; max-width: 46em; }
+.hxa-back { font-size: 13.5px; color: var(--soft) !important; margin-bottom: 12px; }
+.hxa-back:hover { color: var(--ink) !important; }
+.hxa-sheet-body { background: var(--paper); border-radius: 22px; padding: 22px 24px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); }
+
+.hxm-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; background: var(--paper); border-radius: 22px; padding: 16px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); position: relative; min-height: 200px; }
+.hxm-wd { font-size: 12px; color: var(--faint); text-align: center; padding-bottom: 2px; }
+.hxm-day { display: grid !important; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 4px 6px; height: 104px; padding: 8px 9px !important; border-radius: 14px; background: var(--bg) !important; transition: transform .25s var(--spring), box-shadow .2s; }
+.hxm-day:not(:disabled):hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.hxm-day:disabled { cursor: default; }
+.hxm-day.out { opacity: .3; }
+.hxm-day.today { box-shadow: inset 0 0 0 2px var(--ink); }
+.hxm-day .n { font-weight: 500; font-size: 14px; }
+.hxm-day .w { grid-column: 1; align-self: end; font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: -.02em; color: var(--work); }
+.hxm-day .stack { grid-column: 2; grid-row: 1 / 3; width: 12px; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; background: var(--sunk); }
+.hxm-day .stack i { display: block; width: 100%; }
+.hxm-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); }
+.hxm-proj { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; font-size: 14px; color: var(--soft); }
+.hxm-proj b { color: var(--ink); font-weight: 500; }
+
+@media (max-width: 1100px) {
+  .hxa-hero { grid-template-columns: 1fr; }
+  .hxa-when small { display: none; }
+}
+@media (max-width: 980px) {
+  .hxa-grid { grid-template-columns: 1fr; }
+  .hxa-rail { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx *, .hx *::before { animation: none !important; transition: none !important; }
+}
+
+/* ===================================================================================== */
+/* Option B: Dial                                                                         */
+/* ===================================================================================== */
+.hx-b { padding: 0 40px 80px; }
+.hx-b > * { max-width: 1280px; margin-left: auto; margin-right: auto; }
+.hxb-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 0; }
+.hxb-brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 600; font-size: 16px; }
+.hxb-acts { display: inline-flex; gap: 8px; }
+.hxb-pill { border-radius: 999px; padding: 7px 15px !important; font-size: 13px; font-weight: 500; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); transition: transform .2s var(--spring); }
+.hxb-pill:hover { transform: translateY(-1px) rotate(-1deg); }
+.hxb-pill.warm { background: color-mix(in srgb, var(--play) 22%, var(--paper)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--play) 45%, transparent); }
+
+.hxb-title { display: flex; align-items: center; justify-content: center; gap: 28px; text-align: center; padding: 18px 0 6px; }
+.hxb-title h1 { font-family: var(--display); font-weight: 600; font-size: 64px; letter-spacing: -.045em; line-height: 1; margin: 0; }
+.hxb-title p { margin: 6px 0 0; color: var(--soft); font-size: 15px; }
+.hxb-arrow { width: 46px; height: 46px; border-radius: 50%; display: grid !important; place-items: center; font-size: 20px; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); text-align: center !important; transition: transform .25s var(--spring); }
+.hxb-arrow:hover:not(:disabled) { transform: scale(1.08); }
+.hxb-arrow:disabled { opacity: .3; cursor: default; }
+
+.hxb-stage { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 40px; align-items: center; margin-top: 4px; }
+
+.hxb-dial { position: relative; aspect-ratio: 1; width: 100%; }
+.hxb-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.hxb-dial .track { fill: none; stroke: var(--sunk); }
+.hxb-dial .tick { stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round; opacity: .55; }
+.hxb-dial .tick.big { stroke-width: 2.5; opacity: .9; }
+.hxb-dial .hour { font-size: 13px; fill: var(--soft); font-family: "Inter", sans-serif; }
+.hxb-dial .run { fill: none; stroke-linecap: butt; cursor: pointer; transition: opacity .2s, stroke-width .25s var(--spring); animation: hxb-draw .8s var(--ease) both; }
+.hxb-dial svg:hover .run { opacity: .55; }
+.hxb-dial svg .run:hover { opacity: 1; }
+.hxb-dial .focus { fill: none; stroke: var(--ink); opacity: .14; pointer-events: none; }
+.hxb-dial .pip { fill: var(--people); }
+.hxb-dial .now line { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.hxb-dial .now circle { fill: var(--ink); stroke: var(--bg); stroke-width: 3; }
+@keyframes hxb-draw { from { opacity: 0; stroke-width: 6; } }
+.hxb-center { position: absolute; inset: 27%; border-radius: 50%; display: grid; place-content: center; text-align: center; gap: 2px; background: var(--paper); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); padding: 20px; }
+.hxb-center .sub { font-size: 13px; color: var(--soft); }
+.hxb-center .val { font-family: var(--display); font-weight: 600; font-size: 52px; letter-spacing: -.04em; line-height: 1.02; color: var(--ink); }
+.hxb-center .note { font-size: 14px; color: var(--soft); margin-top: -2px; }
+.hxb-center .ttl { font-size: 14.5px; font-weight: 500; margin-top: 8px; max-width: 15em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hxb-center .ttl::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 7px; vertical-align: 1px; }
+
+.hxb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hxb-tile { --c: var(--other); position: relative; display: flex !important; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 20px !important; min-height: 150px; border-radius: 26px; background: color-mix(in srgb, var(--c) 13%, var(--paper)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent), var(--shadow); overflow: hidden; transition: transform .3s var(--spring); animation: hxb-pop .6s var(--spring) both; }
+.hxb-tile:nth-child(2) { animation-delay: .06s; } .hxb-tile:nth-child(3) { animation-delay: .12s; } .hxb-tile:nth-child(4) { animation-delay: .18s; } .hxb-tile:nth-child(5) { animation-delay: .24s; }
+button.hxb-tile:hover { transform: translateY(-3px) rotate(-.4deg); }
+.hxb-tile.wide { grid-column: 1 / -1; }
+.hxb-tile.work { --c: var(--work); } .hxb-tile.play { --c: var(--play); } .hxb-tile.people { --c: var(--people); } .hxb-tile.sleep { --c: var(--sleep); }
+.hxb-tile.quiet { background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); }
+.hxb-tile .k { font-size: 14px; font-weight: 500; color: color-mix(in srgb, var(--c) 70%, var(--ink)); display: inline-flex; align-items: center; gap: 8px; }
+.hxb-tile .k::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.hxb-tile.quiet .k::before { display: none; }
+.hxb-tile .big { font-family: var(--display); font-weight: 600; font-size: 46px; letter-spacing: -.045em; line-height: 1; }
+.hxb-tile.work { flex-direction: row !important; flex-wrap: wrap; align-items: flex-end; column-gap: 28px; }
+.hxb-tile.work .k { width: 100%; }
+.hxb-tile .projs { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-left: auto; }
+.hxb-tile .proj { display: inline-flex; align-items: center; gap: 9px; background: var(--paper); border-radius: 16px; padding: 6px 12px 6px 6px; box-shadow: 0 1px 0 rgba(0,0,0,.03); transition: transform .2s var(--spring); }
+.hxb-tile .proj:hover { transform: translateY(-2px); }
+.hxb-tile .proj .m-pmark { border-radius: 9px; }
+.hxb-tile .proj b { display: block; font-weight: 500; font-size: 14px; line-height: 1.15; }
+.hxb-tile .proj small { display: block; color: var(--soft); font-size: 12.5px; }
+.hxb-tile .logos { display: flex; gap: 6px; margin-top: auto; padding-top: 10px; }
+.hxb-tile .logos > span { transition: transform .2s var(--spring); }
+.hxb-tile .logos > span:hover { transform: translateY(-3px) rotate(-4deg); }
+.hxb-tile .logos .m-logo-tile, .hxb-tile .logos .m-ico { border-radius: 9px; background: var(--paper); }
+.hxb-tile .faces { display: flex; align-items: center; margin-top: auto; padding-top: 10px; }
+.hxb-tile .faces i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11.5px; font-weight: 600; color: #fff; background: var(--people); box-shadow: 0 0 0 3px color-mix(in srgb, var(--people) 13%, var(--paper)); margin-right: -8px; position: relative; }
+.hxb-tile .faces i:nth-child(2) { filter: hue-rotate(25deg); } .hxb-tile .faces i:nth-child(3) { filter: hue-rotate(-30deg); } .hxb-tile .faces i:nth-child(4) { filter: hue-rotate(50deg); }
+.hxb-tile .faces small { margin-left: 18px; color: var(--soft); font-size: 13px; }
+.hxb-tile .sl { margin-top: auto; padding-top: 10px; font-size: 14px; color: var(--soft); display: inline-flex; align-items: center; gap: 8px; }
+.hxb-tile .moon { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset -6px -2px 0 0 var(--sleep); transform: rotate(-20deg); }
+.hxb-tile .row { display: grid; gap: 6px; margin-top: 6px; font-size: 14px; color: var(--soft); }
+.hxb-tile .row b { font-family: var(--display); font-weight: 600; font-size: 22px; letter-spacing: -.03em; color: var(--ink); margin-right: 4px; }
+.hxb-tile .row button:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@keyframes hxb-pop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+.hxb-strip-wrap { margin-top: 30px; }
+.hxb-strip-head, .hxb-att h2 { display: flex; align-items: baseline; gap: 14px; }
+.hxb-strip-head h2, .hxb-att h2 { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -.03em; margin: 0 0 12px; }
+.hxb-strip-head span { color: var(--faint); font-size: 14px; }
+.hxb-strip { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 18px; margin: 0 -4px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.hxb-mo { flex: none; scroll-snap-align: start; display: flex !important; flex-direction: column; gap: 6px; padding: 14px 16px 14px !important; border-radius: 20px; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); position: relative; min-height: 150px; transition: transform .3s var(--spring), box-shadow .2s; }
+.hxb-mo::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 5px; border-radius: 0 0 5px 5px; background: var(--c); }
+.hxb-mo:hover, .hxb-mo:focus-visible { transform: translateY(-4px); box-shadow: inset 0 0 0 1.5px var(--c), var(--shadow); }
+.hxb-mo .away { position: absolute; top: -1px; right: 14px; font-size: 11.5px; color: var(--faint); transform: translateY(8px); }
+.hxb-mo .when { font-size: 13px; color: var(--soft); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.hxb-mo .when em { font-style: normal; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 15%, var(--paper)); color: var(--ink); font-weight: 500; }
+.hxb-mo .ttl { font-family: var(--display); font-weight: 500; font-size: 18px; letter-spacing: -.015em; line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hxb-mo .foot { margin-top: auto; display: flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.hxb-mo .proj { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 2px 9px 2px 3px; border-radius: 999px; background: var(--sunk); }
+.hxb-empty { color: var(--soft); font-size: 16px; }
+
+.hxb-att { margin-top: 26px; }
+.hxb-att-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.hxb-thing { display: inline-flex !important; align-items: center; gap: 9px; padding: 6px 14px 6px 6px !important; border-radius: 999px; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line); transition: transform .2s var(--spring), box-shadow .2s; }
+.hxb-thing:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--c); }
+.hxb-thing .m-logo-tile, .hxb-thing .m-ico { border-radius: 50%; }
+.hxb-thing .n { font-size: 14px; font-weight: 500; }
+.hxb-thing .v { font-size: 13px; color: var(--soft); }
+
+@media (max-width: 1040px) {
+  .hxb-stage { grid-template-columns: 1fr; justify-items: center; }
+  .hxb-dial { max-width: 520px; }
+  .hxb-tiles { width: 100%; }
+}
+html.m-page body:has(.hx) { margin: 0; }
+
+/* In the app the header is the window's title bar: leave room for the traffic lights. */
+.hxa-top.app .hxa-top-in { padding-left: max(92px, 40px); }
+.hxa-main > .m-ask-line { margin: 16px 0 0; border-radius: 16px; }
+.hxa-main > .m-ask-line + .m-bf { margin-top: 12px; }
+
+/* The app also loads the popover's styles.css, whose bare .k, .row and .when would leak in here. */
+.hx .k { min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; font-family: inherit; line-height: 1.3; justify-content: flex-start; }
+.hx .row { grid-template-columns: none; padding: 0; border-radius: 0; }
+.hx .row:hover { background: none; }
+.hx .when { gap: 0; }
+
+/* ---------- "Hey, we know you have Claude." above the bento ---------- */
+.hxa-claude { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; align-items: center; margin: 0; padding: 22px 24px; border-radius: 20px; background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #d97757 16%, transparent), transparent 60%), var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, #d97757 22%, var(--line)); overflow: hidden; animation: hxb-pop .6s var(--spring) both; }
+.hxa-claude h2 { margin: 6px 0 6px; font-family: var(--display); font-weight: 600; font-size: 28px; line-height: 1.05; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
+.hxa-claude mark { background: none; color: inherit; position: relative; z-index: 0; white-space: nowrap; }
+.hxa-claude mark::before { content: ""; position: absolute; left: -.05em; right: -.06em; bottom: .04em; height: .42em; z-index: -1; border-radius: .12em .3em .18em .26em; background: color-mix(in srgb, #d97757 34%, transparent); transform: skew(-8deg) rotate(-1deg); transform-origin: left; animation: hxa-swipe .7s var(--ease) .3s both; }
+.hxa-claude p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft); max-width: 34em; }
+.hxa-claude-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: #c4643f; }
+.hxa-claude-kicker i { font-style: normal; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: #d97757; color: #fff; font-size: 11px; }
+.hxa-claude-acts { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.hxa-claude-cta { display: inline-flex !important; align-items: center; gap: 6px; padding: 8px 16px !important; border-radius: 999px; background: var(--ink) !important; color: var(--bg) !important; font-size: 13.5px; font-weight: 600 !important; transition: transform .2s var(--spring); }
+.hxa-claude-cta span { transition: transform .25s var(--spring); }
+.hxa-claude-cta:hover { transform: translateY(-1px); }
+.hxa-claude-cta:hover span { transform: translateX(3px); }
+.hxa-claude-later { font-size: 13px; color: var(--soft) !important; }
+.hxa-claude-later:hover { color: var(--ink) !important; }
+/* The TV question reuses the Claude card: one column, its own tint. */
+.hxa-claude.hxa-tv { grid-template-columns: minmax(0, 1fr); background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--play) 14%, transparent), transparent 60%), var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--play) 20%, var(--line)); }
+.hxa-tv mark::before { background: color-mix(in srgb, var(--play) 30%, transparent); }
+.hxa-tv .hxa-claude-kicker { color: var(--play); }
+.hxa-tv .hxa-claude-kicker i { background: var(--play); font-size: 9px; }
+.hxa-tv .hxa-claude-acts { flex-wrap: wrap; }
+.hxa-claude-x { position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid !important; place-items: center; font-size: 17px; line-height: 1; color: var(--soft) !important; }
+.hxa-claude-x:hover { background: var(--sunk) !important; color: var(--ink) !important; }
+.hxa-claude-qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; justify-items: end; }
+.hxa-claude-qs li { max-width: 100%; padding: 8px 13px; border-radius: 16px 16px 4px 16px; background: var(--work); color: #fff; font-size: 13.5px; line-height: 1.3; box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--work) 90%, transparent); animation: hxa-rise .5s var(--ease) both; animation-delay: calc(.35s + var(--i) * .18s); }
+.hxa-claude-qs li:nth-child(2) { margin-right: 18px; } .hxa-claude-qs li:nth-child(3) { margin-right: 6px; opacity: .85; }
+/* Sized by the column it shares with the bento, not the window: bubbles beside the text when there is room, under it when not. */
+@container (max-width: 620px) { .hxa-claude { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hxa-claude-qs { justify-items: start; } }
+
+/* ---------- Coach mark: points at Month once the last 4 weeks are in ---------- */
+.hxa-seg { position: relative; }
+.hxa-coach { position: absolute; top: calc(100% + 14px); z-index: 20; width: 260px; padding: 14px 34px 14px 16px; border-radius: 16px; background: var(--ink); color: var(--bg); text-align: left; box-shadow: 0 22px 44px -20px rgba(0, 0, 0, .55); cursor: pointer; animation: hxa-coach-in .5s var(--spring) both, hxa-coach-bob 3.2s ease-in-out .6s infinite; }
+.hxa-coach::before { content: ""; position: absolute; top: -7px; left: var(--arrow, 50%); width: 14px; height: 14px; background: inherit; border-radius: 3px; transform: translateX(-50%) rotate(45deg); }
+.hxa-coach b { display: block; font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -.02em; line-height: 1.2; }
+.hxa-coach span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.4; opacity: .78; }
+.hxa-coach-x { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid !important; place-items: center; font-size: 15px; line-height: 1; color: inherit !important; opacity: .7; }
+.hxa-coach-x:hover { opacity: 1; background: color-mix(in srgb, var(--bg) 16%, transparent) !important; }
+.hxa-seg button.coached { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand, #ff6a1a) 55%, transparent); color: var(--ink); }
+@keyframes hxa-coach-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes hxa-coach-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) { .hxa-coach { animation: none; } .hxa-claude, .hxa-claude-qs li, .hxa-claude mark::before { animation: none; } }
+
+/* Settings: the word, in the header (Nov 30 2026: the gear menu is gone). */
+.hx button.hxa-chip.hxa-settings.on { background: var(--ink) !important; color: var(--paper) !important; box-shadow: none; }
+
+/* Without the headline, the day's sentence leads the hero: the text column starts at the top of
+   the tiles (the date in line with their labels) instead of floating at the middle of their
+   height, and the sentence takes the headline's place with a size of its own. */
+.hxa-hero { align-items: start; }
+.hxa-hero-text { padding-top: 12px; }
+.hxa-hero .hxa-kicker { margin-bottom: 14px; }
+.hxa-hero .hxa-lede { margin: 0; font-size: 22px; line-height: 1.5; max-width: 30em; }
+
+/* Screen-free time may be TV: nudge to add one (a tester, 8 Dec). */
+.hxa-tvnudge { margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+span.hxa-tvnudge { text-decoration: none; cursor: default; }
+
+/* Rules walkthrough, step 1 (a tester, 8 Dec). Shares the Claude card's buttons. */
+.hxa-walk { position: relative; margin: 0; padding: 20px 24px; border-radius: 20px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.hxa-walk h2 { margin: 4px 0 8px; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.1; letter-spacing: -.03em; color: var(--ink); }
+.hxa-walk-kicker { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--soft); }
+.hxa-walk ol { margin: 0 0 14px; padding-left: 20px; font-size: 14px; line-height: 1.55; color: var(--soft); }
+
+/* "You built MyDay yourself" and "Reading your last 4 weeks": cards like the Claude one (Ayadi, 9 Dec). */
+.hxa-claude.hxa-gh { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #FF6A1A 13%, transparent), transparent 60%), var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FF6A1A 20%, var(--line)); }
+.hxa-gh .hxa-claude-kicker { color: var(--ink); }
+.hxa-gh .hxa-claude-kicker i { background: var(--ink); color: var(--paper); }
+.hxa-gh .hxa-claude-cta svg { flex: none; }
+.hxa-gh .hxa-claude-acts { flex-wrap: wrap; }
+
+.hxa-claude-logo { flex: none; display: block; }
+
+/* Calendar: Week on the left half, Month on the right (Ayadi, 9 Dec) */
+.hxa-calwrap { position: relative; display: inline-flex; }
+.hx button.hxa-chip.on { background: var(--ink) !important; color: var(--bg) !important; }
+.hxa-calpage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 22px; }
+.hxa-calcol { min-width: 0; display: grid; gap: 14px; align-content: start; }
+.hxa-calhead { display: flex; align-items: center; gap: 6px; }
+.hxa-calhead .hxa-when { min-width: 160px; }
+.hxa-calhead .hxa-when b { font-size: 24px; }
+.hxa-month.bare .hxa-sheet-head { margin-bottom: 14px; }
+.hxa-month.bare .hxa-sheet-head p { font-size: 14px; }
+.hxa-month.bare .hxm-day { height: 78px; }
+@media (max-width: 1100px) { .hxa-calpage { grid-template-columns: minmax(0, 1fr); } }
+.hxa-calnote { grid-column: 1 / -1; }
+.hxa-calnote:empty { display: none; }
+.hxa-calnote .m-bf-note { margin: 0; }
+.hxa-month.bare .hxm-day .w { font-size: 13px; white-space: nowrap; }
+
+/* Calendar's month half fits its column at any window width: the day's stack lies flat under the numbers (9 Dec, release 1.1.1). */
+.hxa-month.bare .hxm-cal { gap: 6px; padding: 12px; }
+.hxm-foot { grid-column: 1 / -1; margin: 6px 0 0; padding: 12px 4px 2px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+.hxa-month.bare .hxm-day { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 2px; height: 72px; padding: 7px 8px !important; border-radius: 12px; min-width: 0; }
+.hxa-month.bare .hxm-day .stack { grid-column: 1; grid-row: 3; width: 100%; height: 6px; flex-direction: row; border-radius: 3px; }
+.hxa-month.bare .hxm-day .stack i { height: 100% !important; width: calc(var(--f, 0) * 100%); }
+.hxa-month.bare .hxm-day .w { grid-row: 2; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.hxa-month.bare .hxm-day .n { font-size: 13px; }
+
+/* One scrollbar at a time, and a quiet one (Ayadi, 9 Dec: "too many scrollbars"). Panels and menus
+   scroll by trackpad or wheel without drawing their own bar next to the window's. */
+.sp-scroll, .sp-menu, .sp-film, .m-bd-scroll, .m-set-side, .m-modal { scrollbar-width: none !important; }
+.sp-scroll::-webkit-scrollbar, .sp-menu::-webkit-scrollbar, .sp-film::-webkit-scrollbar, .m-bd-scroll::-webkit-scrollbar, .m-set-side::-webkit-scrollbar, .m-modal::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html.m-page body::-webkit-scrollbar { width: 10px; height: 0; background: transparent; }
+html.m-page body::-webkit-scrollbar-track { background: transparent; }
+html.m-page body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink, #888) 22%, transparent); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+html.m-page body::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink, #888) 38%, transparent); }
+html.m-page body { overflow-x: hidden; }
+.hxa-step { display: inline-flex; gap: 4px; margin-right: 6px; }
+.hxa-picker .hxa-when { justify-items: start; text-align: left !important; min-width: 0; }
+
+/* Top bar v2 (Ayadi, Dec 10): logo far left; the day is a pill like the other buttons, on the right. */
+.hxa-top-in.v2 { grid-template-columns: auto 1fr; }
+.hx button.hxa-dome-left { justify-self: start; }
+.hxa-daypill { display: inline-flex; align-items: center; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); padding: 2px; margin-right: 4px; }
+.hx .hxa-daypill button { height: 27px; border-radius: 999px; display: inline-flex !important; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; transition: background .15s, transform .2s var(--spring); }
+.hx .hxa-daypill button:not(.hxa-daypill-when) { width: 27px; padding: 0 !important; color: var(--soft); }
+.hx .hxa-daypill button.hxa-daypill-when { padding: 0 8px !important; min-width: 84px; }
+.hx .hxa-daypill button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent) !important; color: var(--ink); }
+.hx .hxa-daypill button:disabled { opacity: .3; cursor: default; }
+.hxa-o-perms, .hxa-o-dev { display: inline-flex; align-items: center; }
+.hxa-o-perms:empty { display: none; }
+
+/* To check as a page (Ayadi, Dec 10): the deck in a card in the middle, like Settings and Calendar sit in the page. */
+.hxa-checkpage { max-width: 640px; margin: 8px auto 0; padding: 18px 22px 20px; background: var(--paper); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); animation: hxa-rise .5s var(--ease) both; }
+
+/* Top bar v4 (Ayadi, Dec 10): left, the logo then the day pill; right, Devices, a divider, then to check,
+   Calendar, Settings as tabs (Settings furthest right), the open one underlined along the bar's bottom edge. */
+.hxa-top-in.v4 { grid-template-columns: auto 1fr; gap: 16px; }
+.hxa-top-in.v4 .hxa-actions { justify-self: stretch; gap: 6px; }
+.hxa-top-in.v4 .hxa-daypill { order: 1; margin: 0 auto 0 0; }
+.hxa-top-in.v4 .hxa-o-perms { order: 2; }
+.hxa-top-in.v4 .hxa-o-dev { order: 3; }
+.hxa-top-in.v4 .hxa-vdiv { order: 4; width: 1px; height: 20px; background: var(--line); margin: 0 8px; }
+.hxa-top-in.v4 .hxa-chip.ask { order: 5; }
+.hxa-top-in.v4 .hxa-calwrap { order: 6; }
+.hxa-top-in.v4 .hxa-settings { order: 7; }
+.hx .hxa-top-in.v4 button.hxa-chip.ask,
+.hx .hxa-top-in.v4 button.hxa-cal,
+.hx .hxa-top-in.v4 button.hxa-settings { position: relative; overflow: visible; background: transparent !important; box-shadow: none; border-radius: 0; padding: 7px 10px !important; color: var(--soft); transform: none; }
+.hx .hxa-top-in.v4 button.hxa-chip.ask::after,
+.hx .hxa-top-in.v4 button.hxa-cal::after,
+.hx .hxa-top-in.v4 button.hxa-settings::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -11px; height: 2px; border-radius: 2px 2px 0 0; background: transparent; transition: background .15s; }
+.hx .hxa-top-in.v4 button.hxa-chip.ask:hover,
+.hx .hxa-top-in.v4 button.hxa-cal:hover,
+.hx .hxa-top-in.v4 button.hxa-settings:hover { color: var(--ink); }
+.hx .hxa-top-in.v4 button.hxa-chip.ask:hover::after,
+.hx .hxa-top-in.v4 button.hxa-cal:hover::after,
+.hx .hxa-top-in.v4 button.hxa-settings:hover::after { background: var(--line); }
+.hx .hxa-top-in.v4 button.hxa-chip.ask.on,
+.hx .hxa-top-in.v4 button.hxa-cal.on,
+.hx .hxa-top-in.v4 button.hxa-settings.on { color: var(--ink) !important; background: transparent !important; }
+.hx .hxa-top-in.v4 button.hxa-chip.ask.on::after,
+.hx .hxa-top-in.v4 button.hxa-cal.on::after,
+.hx .hxa-top-in.v4 button.hxa-settings.on::after { background: var(--ink); }
+
+/* Top bar v3 (Ayadi, Dec 10): full logo; to check, Calendar, Settings as tabs; a divider; Devices; the day pill furthest right. */
+.hx button.hxa-dome-left { display: inline-flex !important; align-items: center; gap: 8px; }
+.hxa-word { font-family: var(--display); font-weight: 600; font-size: 19px; letter-spacing: -.045em; color: var(--ink); line-height: 1; }
+.hxa-top-in.v3 .hxa-actions { gap: 4px; }
+.hxa-top-in.v3 .hxa-chip.ask { order: 1; }
+.hxa-top-in.v3 .hxa-calwrap { order: 2; }
+.hxa-top-in.v3 .hxa-settings { order: 3; }
+.hxa-top-in.v3 .hxa-vdiv { order: 4; width: 1px; height: 20px; background: var(--line); margin: 0 10px; }
+.hxa-top-in.v3 .hxa-o-perms { order: 5; margin-right: 4px; }
+.hxa-top-in.v3 .hxa-o-dev { order: 6; margin-right: 4px; }
+.hxa-top-in.v3 .hxa-daypill { order: 7; margin: 0; }
+.hx .hxa-top-in.v3 button.hxa-chip.ask,
+.hx .hxa-top-in.v3 button.hxa-cal,
+.hx .hxa-top-in.v3 button.hxa-settings { background: transparent !important; box-shadow: none; color: var(--soft); transform: none; }
+.hx .hxa-top-in.v3 button.hxa-chip.ask:hover,
+.hx .hxa-top-in.v3 button.hxa-cal:hover,
+.hx .hxa-top-in.v3 button.hxa-settings:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent) !important; }
+.hx .hxa-top-in.v3 button.hxa-chip.ask.on,
+.hx .hxa-top-in.v3 button.hxa-cal.on,
+.hx .hxa-top-in.v3 button.hxa-settings.on { color: var(--ink) !important; background: color-mix(in srgb, var(--ink) 11%, transparent) !important; box-shadow: none; }
+
+
+/* ===================================================================================== */
+/* Day home, round 6 (Ayadi, Dec 10): band, bento in one row, then Projects/Apps/Sites/Devices. */
+/* ===================================================================================== */
+.hxa-band { padding: 4px 0 6px; }
+.hxa-band-head { position: relative; justify-content: flex-end; gap: 16px; margin: -8px 0 8px; min-height: 32px; }
+.hxa-band .hxa-expand { opacity: 0; transition: opacity .2s var(--ease), transform .2s var(--spring); }
+.hxa-band:hover .hxa-expand, .hxa-band.open .hxa-expand, .hxa-band .hxa-expand:focus-visible { opacity: 1; }
+.hxa-band:hover .hxa-band-head.busy .hxa-expand { opacity: 0; pointer-events: none; }
+.hxj-hvt { position: absolute; bottom: -4px; font: 600 11.5px "JetBrains Mono", ui-monospace, monospace; background: #ff6a1a; color: #fff; border-radius: 6px; padding: 3px 7px; white-space: nowrap; pointer-events: none; z-index: 2; }
+.hxa-band .track { height: 76px; border-radius: 18px; }
+.hxa-band .run span { font-size: 14px; font-weight: 600; padding: 0 14px; }
+.hxa-band .run span em { font-weight: 500; }
+
+/* Sleep: a night sky with the moon and the sleeper in it, in both themes. */
+.hxa-band .run.night { background: linear-gradient(180deg, #191645 0%, #2a2373 58%, #3e2f9e 100%) !important; }
+.hxa-band .run.night > span { padding: 0; }
+.hxj-sky { position: absolute; inset: 0; }
+.hxj-sky i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; }
+.hxj-sky .hxj-moon { position: absolute; right: 16px; top: 11px; }
+.hxa-band .run.night .hxj-sleeper { position: relative; width: 48px; height: 48px; margin: 6px 0 0 8px; flex: none; }
+.hxj-sleeper svg { width: 100%; height: 100%; display: block; }
+.hxa-band .run.night .hxj-night-label { position: relative; padding-left: 4px; font-family: var(--display); font-size: 17px; letter-spacing: -.01em; }
+.hxj-moon { display: inline-block; vertical-align: -2px; flex: none; }
+
+/* The time under the pointer. */
+.hxj-hv { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid #ff6a1a; pointer-events: none; z-index: 4; }
+
+/* The bento: one row, all tiles the same height, the number on one line, the details on the bottom. */
+.hxj-bento { display: grid; grid-template-columns: minmax(0, 2.3fr) repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.hx .hxj-tile { --c: var(--soft); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; min-height: 0; padding: 16px 18px 16px; border-radius: 16px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); text-align: left; transition: transform .3s var(--spring), box-shadow .2s; animation: hxb-pop .6s var(--spring) both; }
+.hxj-tile:nth-child(2) { animation-delay: .04s; } .hxj-tile:nth-child(3) { animation-delay: .08s; } .hxj-tile:nth-child(4) { animation-delay: .12s; } .hxj-tile:nth-child(5) { animation-delay: .16s; }
+.hx button.hxj-tile:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, var(--line)), var(--shadow); }
+.hxj-tile .k { margin-bottom: -2px; font-size: 13px; font-weight: 500; color: var(--soft); display: inline-flex; align-items: center; gap: 7px; }
+.hxj-tile .k::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.hxj-tile.quiet .k::before { display: none; }
+.hxj-tile .big { font-family: var(--display); font-weight: 600; font-size: clamp(32px, 3.2vw, 44px); line-height: 1; letter-spacing: -.04em; white-space: nowrap; color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.hxj-tile.quiet .big { color: var(--ink); }
+.hxj-tile .foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 28px; font-size: 12.5px; color: var(--soft); max-width: 100%; }
+.hxj-tile .foot.stack { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 3px; }
+.hxj-tile .foot.logos > span { display: inline-flex; transition: transform .2s var(--spring); }
+.hxj-tile .foot.logos > span:hover { transform: translateY(-3px) rotate(-4deg); }
+.hxj-tile .chip { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; padding: 4px 10px 4px 4px; border-radius: 10px; background: var(--sunk); transition: transform .2s var(--spring); }
+.hxj-tile .chip:hover { transform: translateY(-2px); }
+.hxj-tile .chip b { font-weight: 500; font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hxj-tile .chip small { font-size: 12px; color: var(--soft); white-space: nowrap; }
+.hx .hxj-tile .link { font-size: 12.5px; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 1120px) {
+  .hxj-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hx .hxj-tile.wide { grid-column: 1 / -1; min-height: 0; }
+}
+
+.hxj-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 12px; margin-top: 12px; }
+.hxj-notes:empty { display: none; }
+
+/* The four cards: the biggest of each as a tile, the next ones filled to their share of it. */
+.hxj-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; align-items: start; }
+@media (max-width: 1120px) { .hxj-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hxj-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 14px; border-radius: 18px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.hxj-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 6px 10px; }
+.hxj-card h2 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: -.01em; }
+.hxj-card header span { font-size: 12.5px; color: var(--soft); white-space: nowrap; }
+.hxj-card-empty { margin: 0 6px 6px; font-size: 13px; color: var(--soft); }
+.hx .hxj-win { box-sizing: border-box; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 4px 12px; width: 100%; padding: 14px; margin-bottom: 6px; border-radius: 12px; background: color-mix(in srgb, var(--c) 11%, var(--paper)); text-align: left; transition: transform .25s var(--spring); }
+.hx button.hxj-win:hover { transform: translateY(-2px); }
+.hxj-win .mk, .hxj-row .mk { display: grid; place-items: center; }
+.hxj-win .v { grid-column: 1 / -1; padding-top: 8px; font-family: var(--display); font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -.04em; color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.hxj-card .n { display: grid; min-width: 0; }
+.hxj-card .n b { font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hxj-win .n b { font-weight: 600; font-size: 15px; }
+.hxj-card .n small { font-size: 11.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx .hxj-row { box-sizing: border-box; position: relative; isolation: isolate; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; width: 100%; min-height: 44px; padding: 7px 8px; border-radius: 12px; text-align: left; }
+.hxj-row::before { content: ""; position: absolute; z-index: -1; left: 0; top: 3px; bottom: 3px; width: var(--w); border-radius: 10px; background: color-mix(in srgb, var(--c) 13%, transparent); }
+.hx button.hxj-row:hover { background: var(--sunk); }
+.hxj-row .v { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hx .hxj-more { align-self: flex-start; padding: 6px 8px; font-size: 12.5px; color: var(--soft); }
+.hx .hxj-more:hover { color: var(--ink); }
+.hxj-dev { display: grid; place-items: center; background: var(--sunk); color: var(--ink); flex: none; }
+
+/* Dark: the numbers take their colour whole, the winner tiles a little more of it. */
+/* Dark (the default). */
+:root:not([data-theme="light"]) .hxj-tile .big, :root:not([data-theme="light"]) .hxj-win .v { color: var(--c); }
+:root:not([data-theme="light"]) .hx .hxj-win { background: color-mix(in srgb, var(--c) 15%, var(--paper)); }
+:root:not([data-theme="light"]) .hxj-tile.quiet .big { color: var(--ink); }
+/* Work's blue reads dim on black: its number goes a step lighter (Ayadi, Dec 10). */
+:root:not([data-theme="light"]) .hxj-tile.work .big { color: color-mix(in srgb, var(--work) 72%, #fff); }
+
+/* Chips in Everything else: a colour swatch where Work's have the project's mark. */
+.hxj-tile .chip .sw { width: 20px; height: 20px; border-radius: 6px; flex: none; background: color-mix(in srgb, var(--c) 55%, var(--sunk)); }
+.hx .hxj-tile button.chip { padding: 4px 10px 4px 4px; }
+.hxj-tile .foot.chips { flex-direction: column; align-items: flex-start; gap: 6px; }
+.hxj-tile .foot.chips .chip b { overflow: visible; }
+
+/* Devices, in the header (Ayadi, Dec 10): the sync chips moved into a menu. */
+.hxj-devbtn i { width: 7px; height: 7px; border-radius: 50%; background: var(--move); box-shadow: 0 0 0 3px color-mix(in srgb, var(--move) 25%, transparent); }
+.hxj-devbtn i.warn { background: var(--play); box-shadow: 0 0 0 3px color-mix(in srgb, var(--play) 25%, transparent); }
+.hxj-devmenu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 280px; padding: 6px; border-radius: 16px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line), 0 24px 48px -20px rgba(0, 0, 0, .45); animation: hxb-pop .35s var(--spring) both; transform-origin: top right; }
+.hx .hxj-devrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 8px; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 10px; }
+.hx .hxj-devrow:hover { background: var(--sunk); }
+.hxj-devrow .ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--sunk); color: var(--ink); }
+.hxj-devrow .n { display: grid; min-width: 0; }
+.hxj-devrow .n b { font-weight: 500; font-size: 13.5px; }
+.hxj-devrow .n small { font-size: 12px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hxj-devrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--move); }
+.hxj-devrow.warn .dot { background: var(--play); }
+.hxj-devrow.warn .n small { color: color-mix(in srgb, var(--play) 75%, var(--ink)); }
+.hxj-devrow.busy .dot { animation: hxj-blink 1s ease-in-out infinite; }
+@keyframes hxj-blink { 50% { opacity: .25; } }
+.hxj-devnone, .hxj-devnote, .hxj-devhint { margin: 0; padding: 8px 10px; font-size: 12.5px; color: var(--soft); }
+.hxj-devnote.warn { color: color-mix(in srgb, var(--play) 75%, var(--ink)); }
+.hxj-devhint { padding-top: 4px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 11.5px; }
+
+/* ===================================================================================== */
+/* Round 8 (Ayadi, Dec 10: "less boxy, not bento"), picked as layout 2: the numbers row    */
+/* and Projects, Apps, Sites and Devices sit on the page, no cards. The default since Dec 10; */
+/* ?layout=0 on the preview pages shows the old bento for comparison.                     */
+/* ===================================================================================== */
+:root:not([data-layout="0"]) .hxj-cards { gap: 0; margin-top: 40px; align-items: stretch; }
+:root:not([data-layout="0"]) .hxj-card { padding: 0 28px; border-radius: 0; background: none; box-shadow: none; }
+:root:not([data-layout="0"]) .hxj-card + .hxj-card { box-shadow: inset 1px 0 0 var(--line); }
+:root:not([data-layout="0"]) .hxj-card:first-child { padding-left: 0; }
+:root:not([data-layout="0"]) .hxj-card:last-child { padding-right: 0; }
+:root:not([data-layout="0"]) .hxj-card header { padding: 0 0 14px; }
+:root:not([data-layout="0"]) .hxj-card h2 { font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+/* The biggest one leads, on the page: its mark, its name, its number, no tile behind it. */
+:root:not([data-layout="0"]) .hx .hxj-win { padding: 0 0 18px; margin-bottom: 8px; border-radius: 0; background: none !important; }
+:root:not([data-layout="0"]) .hxj-win .v { font-size: 44px; padding-top: 12px; }
+:root:not([data-layout="0"]) .hx .hxj-row { padding: 7px 0; }
+:root:not([data-layout="0"]) .hxj-row::before { top: auto; bottom: 2px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--c) 70%, transparent); }
+:root:not([data-layout="0"]) .hx button.hxj-row:hover { background: none; }
+:root:not([data-layout="0"]) .hx button.hxj-row:hover .n b { color: var(--c); }
+:root:not([data-layout="0"]) .hx .hxj-more { padding-left: 0; }
+@media (max-width: 1120px) {
+  :root:not([data-layout="0"]) .hxj-cards { row-gap: 36px; }
+  :root:not([data-layout="0"]) .hxj-card:nth-child(odd) { padding-left: 0; box-shadow: none; }
+  :root:not([data-layout="0"]) .hxj-card:nth-child(even) { padding-right: 0; }
+}
+
+/* ?layout=2: the five numbers as one open row, split by hairlines, no tiles. */
+:root:not([data-layout="0"]) .hxj-bento { gap: 0; margin-top: 28px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+:root:not([data-layout="0"]) .hx .hxj-tile { padding: 2px 24px; border-radius: 0; background: none; box-shadow: none; animation: none; }
+:root:not([data-layout="0"]) .hx .hxj-tile + .hxj-tile { box-shadow: inset 1px 0 0 var(--line); }
+:root:not([data-layout="0"]) .hx .hxj-tile:first-child { padding-left: 0; }
+:root:not([data-layout="0"]) .hx .hxj-tile:last-child { padding-right: 0; }
+:root:not([data-layout="0"]) .hx button.hxj-tile:hover { transform: none; box-shadow: inset 1px 0 0 var(--line); }
+:root:not([data-layout="0"]) .hx button.hxj-tile:first-child:hover { box-shadow: none; }
+:root:not([data-layout="0"]) .hx button.hxj-tile:hover .k { color: var(--ink); }
+:root:not([data-layout="0"]) .hxj-tile .big { font-size: clamp(36px, 3.6vw, 52px); }
+:root:not([data-layout="0"]) .hxj-tile .chip { background: none; padding-left: 0; }
+:root:not([data-layout="0"]) .hxj-tile .chip:hover b { color: var(--c); }
+:root:not([data-layout="0"]) .hxj-notes { margin-top: 24px; }
+@media (max-width: 1120px) {
+  :root:not([data-layout="0"]) .hx .hxj-tile.wide { padding: 0 0 20px; margin-bottom: 20px; box-shadow: inset 0 -1px 0 var(--line); }
+  :root:not([data-layout="0"]) .hx .hxj-tile:nth-child(2) { padding-left: 0; box-shadow: none; }
+}
+
+/* Round 9 (Ayadi, Dec 10, on layout 2): the numbers go plain ink; hover brings a box back, tinted with
+   the category's colour, so the open layout still says "click me"; the leader of each column is a
+   row like the others, only its mark is bigger. */
+:root:not([data-layout="0"]) .hx .hxj-tile .big, :root:not([data-layout="0"]) .hx .hxj-win .v { color: var(--ink); }
+:root:not([data-layout="0"]) .hxj-bento { margin: 28px -20px 0; padding: 8px 0; border: 0; position: relative; }
+:root:not([data-layout="0"]) .hxj-bento::before, :root:not([data-layout="0"]) .hxj-bento::after { content: ""; position: absolute; left: 20px; right: 20px; height: 1px; background: var(--line); }
+:root:not([data-layout="0"]) .hxj-bento::before { top: 0; } :root:not([data-layout="0"]) .hxj-bento::after { bottom: 0; }
+:root:not([data-layout="0"]) .hx .hxj-tile, :root:not([data-layout="0"]) .hx .hxj-tile:first-child, :root:not([data-layout="0"]) .hx .hxj-tile:last-child { padding: 16px 20px; border-radius: 16px; transition: background .25s var(--ease), box-shadow .25s var(--ease); }
+:root:not([data-layout="0"]) .hx .hxj-tile:hover, :root:not([data-layout="0"]) .hx .hxj-tile:focus-visible,
+:root:not([data-layout="0"]) .hx button.hxj-tile:hover, :root:not([data-layout="0"]) .hx button.hxj-tile:first-child:hover {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--paper)) 0%, color-mix(in srgb, var(--c) 5%, var(--paper)) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, var(--line));
+}
+:root:not([data-layout="0"]) .hx .hxj-tile:hover + .hxj-tile { box-shadow: none; }
+:root:not([data-layout="0"]) .hx .hxj-tile:hover + .hxj-tile:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, var(--line)); }
+:root:not([data-layout="0"]) .hxj-tile.quiet { --c: var(--other); }
+
+/* Columns: every item the same row, the leader keeps a bigger mark; hover tints the row. */
+:root:not([data-layout="0"]) .hx .hxj-win, :root:not([data-layout="0"]) .hx .hxj-row { box-sizing: border-box; position: relative; isolation: isolate; display: grid; grid-template-columns: var(--mk, 24px) minmax(0, 1fr) auto; align-items: center; gap: 0 10px; width: calc(100% + 20px); min-height: 44px; margin: 0 -10px; padding: 7px 10px; border-radius: 10px; background: none !important; transition: background .2s var(--ease); }
+:root:not([data-layout="0"]) .hx .hxj-win { --mk: 40px; min-height: 56px; margin-bottom: 2px; }
+:root:not([data-layout="0"]) .hxj-win .v { grid-column: auto; padding: 0; font-family: inherit; font-weight: 400; font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+:root:not([data-layout="0"]) .hxj-win .n b { font-weight: 500; font-size: 13.5px; }
+:root:not([data-layout="0"]) .hxj-win::before { content: ""; position: absolute; z-index: -1; left: 10px; bottom: 2px; width: calc(100% - 20px); height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--c) 70%, transparent); }
+:root:not([data-layout="0"]) .hxj-row::before { left: 10px; width: calc((100% - 20px) * var(--w-n, 1)); max-width: calc(var(--w) - 20px); }
+:root:not([data-layout="0"]) .hx button.hxj-win:hover, :root:not([data-layout="0"]) .hx button.hxj-row:hover { transform: none; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--paper)), color-mix(in srgb, var(--c) 5%, var(--paper)) 70%) !important; }
+:root:not([data-layout="0"]) .hx button.hxj-row:hover .n b { color: inherit; }
+:root:not([data-layout="0"]) .hx .hxj-more { margin-left: 0; }
+
+/* Round 10 (Ayadi, Dec 10): the dividers are lines in the gaps between the five, not the boxes' own
+   left edges, so a hover box never sits on one. No share underlines under the column rows. */
+:root:not([data-layout="0"]) .hxj-bento { column-gap: 17px; }
+:root:not([data-layout="0"]) .hx .hxj-tile { position: relative; overflow: visible; }
+:root:not([data-layout="0"]) .hx .hxj-tile + .hxj-tile,
+:root:not([data-layout="0"]) .hx .hxj-tile:hover + .hxj-tile,
+:root:not([data-layout="0"]) .hx button.hxj-tile:hover,
+:root:not([data-layout="0"]) .hx button.hxj-tile:first-child:hover,
+:root:not([data-layout="0"]) .hx .hxj-tile:hover { box-shadow: none; }
+:root:not([data-layout="0"]) .hx .hxj-tile:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, var(--line)); }
+:root:not([data-layout="0"]) .hx .hxj-tile:not(:last-child)::after { content: ""; position: absolute; top: 18px; bottom: 18px; right: -9px; width: 1px; background: var(--line); pointer-events: none; }
+:root:not([data-layout="0"]) .hxj-row::before, :root:not([data-layout="0"]) .hxj-win::before { display: none; }
+@media (max-width: 1120px) {
+  :root:not([data-layout="0"]) .hx .hxj-tile.wide::after { display: none; }
+  :root:not([data-layout="0"]) .hx .hxj-tile.wide { margin-bottom: 0; }
+}
+
+/* Round 11 (Ayadi, Dec 10): a band block under the pointer only lightens a little. No scale (it
+   stretched the words), no ring. */
+.hxa-band .run:not(.untracked):hover { transform: none; box-shadow: none; filter: none; z-index: auto; }
+.hxa-band .run:not(.untracked):not(.est):not(.night):hover { background: color-mix(in srgb, var(--c) 84%, #fff) !important; }
+.hxa-band .run.est:not(.untracked):hover, .hxa-band .run.night:hover { filter: brightness(1.18); }
+.hxa-band .run.untracked:hover { background: color-mix(in srgb, var(--ink) 7%, transparent) !important; }
+.hxa-band .run { transition: background-color .18s var(--ease), filter .18s var(--ease); }
+
+/* Round 12 (Ayadi, Dec 10): the whole day fits a MacBook window without scrolling until a "more"
+   is opened. Less air above the band, a smaller lanes button, tighter gaps down the page. */
+.hx-a { padding-bottom: 28px; }
+.hxa-main { padding-top: 10px; }
+.hxa-band { padding: 0 0 4px; }
+.hxa-band-head { margin: 0 0 6px; min-height: 26px; }
+.hxa-band .hxa-expand { padding: 4px 10px !important; font-size: 12px; }
+.hxj-hvt { bottom: -2px; }
+.hxa-band .track { height: 68px; }
+.hxa-band .run.night .hxj-sleeper { width: 44px; height: 44px; margin-top: 4px; }
+:root:not([data-layout="0"]) .hxj-bento { margin-top: 14px; padding: 4px 0; }
+:root:not([data-layout="0"]) .hx .hxj-tile, :root:not([data-layout="0"]) .hx .hxj-tile:first-child, :root:not([data-layout="0"]) .hx .hxj-tile:last-child { padding: 12px 20px; gap: 8px; }
+:root:not([data-layout="0"]) .hx .hxj-tile:not(:last-child)::after { top: 14px; bottom: 14px; }
+:root:not([data-layout="0"]) .hxj-cards { margin-top: 22px; }
+:root:not([data-layout="0"]) .hxj-card header { padding-bottom: 8px; }
+:root:not([data-layout="0"]) .hx .hxj-row { min-height: 40px; padding-top: 5px; padding-bottom: 5px; }
+:root:not([data-layout="0"]) .hx .hxj-win { min-height: 52px; }
+/* min-height 100vh plus the bottom padding made a scroll of its own on an empty page. */
+.hx.hx-a { box-sizing: border-box; }
+/* Round 13 (Ayadi, Dec 10): a hover box has the same 8 px to the rules above and below as to the
+   dividers on its sides. */
+:root:not([data-layout="0"]) .hxj-bento { column-gap: 16px; padding: 8px 0; }
+:root:not([data-layout="0"]) .hx .hxj-tile:not(:last-child)::after { right: -8.5px; }
+
+/* Round 14 (Ayadi, Dec 10): no row kept for the lanes button. The band head is an overlay: the hover
+   time right above the strip, the button under the strip's right end, above the numbers row. */
+.hxa-band { position: relative; }
+.hxa-band-head { position: absolute; inset: 0; margin: 0; min-height: 0; pointer-events: none; z-index: 6; }
+.hxj-hvt { top: -8px; bottom: auto; }
+.hxa-band .hxa-expand { position: absolute; top: calc(100% + 4px); right: 10px; pointer-events: auto; background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--line), 0 10px 24px -10px rgba(0, 0, 0, .6); }
+/* A bridge over the gap, so moving down from the strip to the button keeps the hover. */
+.hxa-band .hxa-expand::before { content: ""; position: absolute; left: -12px; right: -12px; top: -14px; height: 14px; }
+.hxa-band:not(:hover):not(.open) .hxa-expand { pointer-events: none; }
+.hxa-main { padding-top: 16px; }
+/* The band animates in (its own stacking context), so it needs a z-index for the button to sit over the numbers. */
+.hxa-band { z-index: 5; }
+/* Hidden with a short delay instead of pointer-events, so the pointer can always reach it from the strip. */
+.hxa-band:not(:hover):not(.open) .hxa-expand { pointer-events: auto; visibility: hidden; transition: opacity .2s var(--ease), visibility 0s linear .35s; }
+.hxa-band:hover .hxa-expand, .hxa-band.open .hxa-expand { visibility: visible; transition: opacity .2s var(--ease), visibility 0s; }
+/* With the lanes open, "Hide the lanes" floats over the right end of the last lane (Ayadi, Dec 10). */
+.hxa-band.open .hxa-expand { top: auto; bottom: 3px; }
+.hxa-band.open .hxa-expand::before { display: none; }

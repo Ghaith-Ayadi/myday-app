@@ -1,0 +1,305 @@
+/*
+ * The side panel ("Through the day", SPEC.md): one stylesheet on the myday.css tokens. A warm
+ * header tinted with the panel's colour, a big total, then the day in chapters of roomy rows.
+ * No weight over 600, no italics. Muted text uses --muted (4.5:1 on --surface in both themes).
+ */
+
+.sp {
+  --sp-pad: 16px;
+  /* A moved row: faint diagonal stripes, about 4% off the panel in either theme. Never animated. */
+  --sp-moved: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fg) 4.5%, transparent) 0 5px, transparent 5px 10px);
+  --sp-card: color-mix(in srgb, var(--fg) 4%, var(--surface));
+  --sp-hover: color-mix(in srgb, var(--fg) 7%, var(--surface));
+  --sp-tint: var(--muted);
+  --sp-sel: color-mix(in srgb, var(--focus) 12%, var(--surface));
+  font: 400 13px/1.4 var(--sans);
+  color: var(--fg);
+  font-style: normal;
+}
+.sp *, .sp *::before, .sp *::after { box-sizing: border-box; }
+.sp button, .sp input, .sp select, .sp textarea { font: inherit; color: inherit; }
+.sp button { cursor: pointer; }
+.sp button:disabled { cursor: default; }
+.sp :focus-visible, .sp-menu :focus-visible, .sp-lb :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.sp h2, .sp h3, .sp p { margin: 0; }
+
+.sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- the five text styles ---------- */
+.sp-title { font-size: 17px; line-height: 1.25; letter-spacing: -0.01em; font-weight: 600; }
+.sp-body { font-size: 13px; line-height: 1.4; font-weight: 400; }
+.sp-sec { font-size: 12px; line-height: 1.35; font-weight: 400; color: var(--muted); }
+.sp-lab { font-size: 11px; line-height: 1.3; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.sp-num { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; white-space: nowrap; }
+.sp-num.lg { font-size: 14px; }
+.sp b, .sp strong, .sp-em { font-weight: 600; }
+.sp-name { font-weight: 500; }
+
+/* ---------- shell ---------- */
+/* The Mac panel floats: 24px off the top, right and bottom, big round corners, over a dim, softly
+   blurred page. It springs in from the right with a small overshoot and a tilt that settles, the
+   header's character pops in after it; it leaves with a quick slide and the overlay fades. */
+.sp-scrim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, #16141a 30%, transparent); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: sp-fade .24s ease-out both; }
+.sp-scrim.leaving { animation: sp-fade-out .2s ease-in both; }
+.sp.mac { position: fixed; top: 24px; right: 24px; bottom: 24px; z-index: 41; width: min(540px, calc(100vw - 48px)); padding: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); border-radius: 28px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .45), 0 8px 24px -12px rgba(0, 0, 0, .25); transform-origin: 100% 50%; animation: sp-in .42s cubic-bezier(.2, 1.25, .4, 1) both; }
+.sp.mac.leaving { animation: sp-out .2s cubic-bezier(.5, 0, .9, .4) both; pointer-events: none; }
+.sp.phone { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+@keyframes sp-in { 0% { transform: translateX(110%) rotate(2deg) scale(.96); opacity: .4; } 100% { transform: none; opacity: 1; } }
+@keyframes sp-out { to { transform: translateX(calc(100% + 40px)) rotate(1.5deg) scale(.97); opacity: .6; } }
+@keyframes sp-fade { from { opacity: 0; } }
+@keyframes sp-fade-out { to { opacity: 0; } }
+.sp-mark.big > .sp-cast { width: 40px; height: 40px; display: block; border-radius: 12px; background: none; box-shadow: none; animation: sp-pop .5s cubic-bezier(.3, 1.6, .5, 1) .22s both; }
+@keyframes sp-pop { 0% { transform: translateY(8px) scale(.4) rotate(-14deg); opacity: 0; } 70% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+.sp-mark.big > .sp-dottile { width: 40px; height: 40px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
+.sp-dottile .sp-dot { width: 14px; height: 14px; background: var(--c); }
+.sp-head:hover .sp-cast { animation: sp-wiggle .5s ease-in-out; }
+@keyframes sp-wiggle { 0%, 100% { transform: none; } 30% { transform: rotate(-8deg) translateY(-2px); } 65% { transform: rotate(6deg); } }
+.sp-bigrow { display: flex; align-items: flex-end; gap: 12px; }
+.sp-bigcol { flex: 1; min-width: 0; }
+
+/* The header: tinted with the panel's colour, rounded at the bottom. Title row (mark or category
+   chip, "···", close), the big total, then when and one fact, then the day's band. */
+.sp-head { flex: none; padding: 18px 24px 22px; border-radius: 0; background: color-mix(in srgb, var(--sp-tint) 13%, var(--surface)); }
+.sp.phone .sp-head { padding: 0 20px 20px; }
+.sp-h1 { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; }
+.sp-h1 .sp-title { font-size: 17px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-chipt { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; padding: 6px 14px 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--sp-tint) 18%, transparent); color: color-mix(in srgb, var(--sp-tint) 55%, var(--fg)); }
+.sp-chipt .sp-title { font-size: 15px; font-weight: 500; flex: none; }
+.sp-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.sp-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; }
+.sp-mark.big { width: 40px; height: 40px; }
+.sp-mark.big > * { border-radius: 12px; background-color: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 8%, transparent); }
+.sp-h1:has(.sp-mark.big) { gap: 12px; }
+.sp-mark .sp-swatch { width: 14px; height: 14px; border-radius: 4px; }
+.sp-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; display: inline-block; }
+.sp-edit { flex: 1; display: inline-flex; align-items: center; gap: 8px; min-width: 0; background: none; border: 0; padding: 0; text-align: left; }
+.sp-edit:hover .sp-title { text-decoration: underline; text-underline-offset: 3px; }
+.sp-icon { flex: none; width: 40px; height: 40px; border-radius: 13px; border: 0; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); display: grid; place-items: center; }
+.sp-icon:hover, .sp-icon[aria-expanded="true"] { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+.sp-big { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; min-width: 0; }
+.sp-total { font-family: "Bricolage Grotesque", var(--sans); font-size: 52px; line-height: 1; font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp-cap { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.sp-h2 { margin-top: 8px; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-fact { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 0; font: inherit; color: var(--fg); }
+.sp-fact svg { color: var(--muted); }
+.sp-fact:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.sp-fact[aria-expanded="true"] { text-decoration: underline; }
+
+/* A block drawn to scale, a day as 24 hours in words, a range as day bars. */
+.sp-strip { display: flex; gap: 3px; height: 14px; margin-top: 16px; border-radius: 7px; overflow: hidden; }
+.sp-strip i { display: block; min-width: 3px; height: 100%; border-radius: 3px; }
+.sp-bandbox { margin-top: 14px; }
+.sp-tagrow { position: relative; height: 26px; }
+.sp-tag { position: absolute; bottom: 4px; padding: 3px 10px; border-radius: 999px; color: #1c1b1e; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.sp-band { position: relative; height: 26px; border-radius: 13px; background: color-mix(in srgb, var(--fg) 6%, transparent); overflow: hidden; }
+.sp-band i { position: absolute; top: 6px; bottom: 6px; min-width: 5px; border-radius: 7px; }
+.sp-ticks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; font-size: 12px; color: var(--muted); }
+.sp-ticks span { padding-left: 4px; }
+.sp-days { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; align-items: end; height: 64px; margin-top: 16px; }
+.sp-day { display: flex; flex-direction: column; align-items: stretch; gap: 4px; height: 100%; justify-content: flex-end; text-align: center; }
+.sp-day i { display: block; border-radius: 6px; min-height: 3px; }
+
+.sp-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 28px; }
+.sp.phone .sp-scroll { padding: 4px 8px calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- notes and cards ---------- */
+.sp-note { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; background: var(--sp-card); }
+.sp-note > div { flex: 1; min-width: 0; }
+.sp-hint > p { flex: 1; min-width: 0; margin: 0; }
+.sp-hint { transition: opacity .18s ease-out, transform .18s ease-out; }
+.sp-hint.gone { opacity: 0; transform: translateY(-4px) scale(.98); }
+.sp-hint-x { flex: none; width: 24px; height: 24px; margin: -3px -5px -3px 0; border: 0; border-radius: 8px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.sp-hint-x:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); }
+.sp-note .sp-acts { margin-top: 8px; }
+.sp-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); margin-right: 6px; }
+.sp-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sp-err { margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--block) 40%, var(--line)); color: var(--fg); }
+.sp-err .sp-acts { margin-top: 8px; }
+.sp-also { margin: 14px 12px 8px; }
+.sp-ok { margin: 12px 12px 4px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+
+/* ---------- buttons ---------- */
+.sp-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-weight: 500; white-space: nowrap; }
+.sp-btn:hover:not(:disabled) { border-color: var(--muted); }
+.sp-btn:disabled { opacity: .5; }
+.sp-btn.primary { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.sp-btn.danger { color: var(--block); border-color: color-mix(in srgb, var(--block) 45%, var(--line)); }
+.sp-btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+.sp-btn.ghost:hover:not(:disabled) { color: var(--fg); background: var(--sunk); }
+.sp-link { border: 0; background: none; padding: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); font-weight: 500; }
+.sp-link:hover { text-decoration-color: currentColor; }
+
+/* ---------- chapters and rows ---------- */
+.sp-section { margin-top: 0; }
+.sp-sh { display: flex; align-items: center; gap: 10px; padding: 22px 12px 10px; }
+.sp-shname { margin: 0; font-size: 16px; line-height: 1.25; font-weight: 600; }
+.sp-shnum { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sp-partic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--sp-tint) 18%, transparent); color: color-mix(in srgb, var(--sp-tint) 60%, var(--fg)); }
+.sp-partic.late, .sp-partic.night { background: color-mix(in srgb, #8fa3e8 18%, transparent); color: color-mix(in srgb, #8fa3e8 60%, var(--fg)); }
+.sp-partic.late svg, .sp-partic.night svg { fill: currentColor; stroke: none; }
+.sp-list { display: flex; flex-direction: column; gap: 6px; }
+
+.sp-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; column-gap: 14px; padding: 10px 0 10px 12px; border-radius: 18px; background: var(--sp-card); }
+.sp-row:hover:not(:has(.sp-chev:hover)) { background: var(--sp-hover); }
+.sp-row[aria-selected="true"] { background: var(--sp-sel); }
+.sp-row.moved { background: var(--sp-moved), var(--sp-card); }
+.sp-row.moved:hover:not(:has(.sp-chev:hover)) { background: var(--sp-moved), var(--sp-hover); }
+.sp-row.sub { grid-template-columns: 28px minmax(0, 1fr) auto auto; column-gap: 12px; padding: 6px 0 6px 8px; background: none; border-radius: 14px; }
+.sp-row.sub:hover:not(:has(.sp-chev:hover)) { background: var(--sp-card); }
+.sp-ic { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
+.sp-row.sub .sp-ic { width: 28px; height: 28px; }
+.sp-ic > .m-ico, .sp-ic > span:first-child { border-radius: 11px; }
+.sp-badge { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 7px; background: var(--surface); color: var(--muted); display: grid; place-items: center; }
+.sp-ic .sp-check { position: absolute; inset: 0; margin: 0; display: none; width: 18px; height: 18px; place-self: center; accent-color: var(--focus); cursor: pointer; }
+/* The checkbox shows only over the logo (and on every logo once one is ticked). */
+.sp-ic:hover .sp-check, .sp.selecting .sp-ic .sp-check, .sp-ic .sp-check:focus-visible { display: block; }
+.sp-ic:hover:has(.sp-check) > :not(.sp-check), .sp.selecting .sp-ic:has(.sp-check) > :not(.sp-check), .sp-ic:has(.sp-check:focus-visible) > :not(.sp-check) { visibility: hidden; }
+.sp-ic:has(.sp-check) { cursor: pointer; }
+/* The row's name is its button, stretched over the whole row; the icon, chips and chevron sit above it. */
+.sp-open { display: flex; flex-direction: column; min-width: 0; text-align: left; border: 0; background: none; padding: 0; color: inherit; }
+.sp-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.sp-open:focus-visible { outline: none; }
+.sp-open:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+.sp-ic, .sp-pills, .sp-chev { position: relative; z-index: 1; }
+.sp-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sp-right .sp-num { font-family: var(--sans); font-size: 15px; font-weight: 600; min-width: 0; }
+/* The open strip: the card's right edge, top to bottom, with its own hover. */
+.sp-chev { align-self: stretch; width: 44px; margin: -10px 0; border: 0; border-radius: 0 18px 18px 0; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.sp-row.sub .sp-chev { width: 40px; margin: -6px 0; border-radius: 0 14px 14px 0; }
+.sp-chev:hover { background: color-mix(in srgb, var(--fg) 10%, var(--surface)); color: var(--fg); }
+/* Hovering the card lights the card only: the strip keeps the card's resting colour. */
+.sp-row:hover:not(:has(.sp-chev:hover)) .sp-chev { background: var(--sp-card); }
+.sp-row.moved:hover:not(:has(.sp-chev:hover)) .sp-chev { background: var(--sp-moved), var(--sp-card); }
+.sp-row.sub:hover:not(:has(.sp-chev:hover)) .sp-chev { background: var(--surface); }
+.sp-chev:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sp-chev svg { transition: transform .16s ease-out; }
+.sp-chev[aria-expanded="true"] { color: var(--fg); }
+.sp-chev[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sp-chev-gap { width: 44px; }
+.sp-row.sub .sp-chev-gap { width: 40px; }
+.sp-open { gap: 2px; }
+.sp-open .sp-name { font-size: 15px; }
+.sp-open .sp-sec { font-size: 13px; }
+.sp-open .sp-name, .sp-open .sp-sec { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sp-open:disabled { cursor: default; }
+.sp-row .sp-num { text-align: right; }
+/* Small things: one pill with their stacked logos. */
+.sp-little { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin-top: 2px; padding: 7px 16px 7px 8px; border: 0; border-radius: 999px; background: var(--sp-card); color: var(--muted); font-size: 14px; }
+.sp-little:hover, .sp-little[aria-expanded="true"] { background: var(--sp-hover); color: var(--fg); }
+.sp-stack { display: inline-flex; }
+.sp-stack > span { display: inline-grid; border-radius: 8px; box-shadow: 0 0 0 2px var(--surface); }
+.sp-stack > span + span { margin-left: -6px; }
+.sp-numt { font-variant-numeric: tabular-nums; }
+.sp-small-ic { width: 24px; height: 24px; border-radius: 6px; background: var(--sunk); color: var(--muted); display: grid; place-items: center; }
+.sp-pills { display: inline-flex; gap: 4px; align-items: center; }
+
+/* The label pill: mark, name, caret. It is the button for the main action, always shown. */
+.sp-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 180px; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid transparent; background: color-mix(in srgb, var(--fg) 7%, transparent); font-size: 12px; line-height: 1.35; font-weight: 400; color: var(--fg); white-space: nowrap; }
+.sp-pill > span:not(.sp-swatch):not(.m-sw) { overflow: hidden; text-overflow: ellipsis; }
+.sp-pill:hover:not(:disabled) { border-color: var(--muted); }
+.sp-pill[aria-expanded="true"] { border-color: var(--fg); }
+.sp-pill.warn { border-color: color-mix(in srgb, var(--block) 55%, var(--line)); }
+.sp-pill.sort { border-style: dashed; border-color: var(--fg); font-weight: 600; }
+.sp-pill.saving { opacity: .55; }
+.sp-pill.static { cursor: default; }
+.sp-pill.static:hover { border-color: transparent; }
+.sp-caret { color: var(--muted); flex: none; }
+
+/* An open row: its pages and files, its screenshots, why it got its label. */
+.sp-exp { padding: 4px 0 12px 66px; display: flex; flex-direction: column; gap: 8px; }
+.sp-exp .sp-row { padding-left: 0; }
+.sp-why { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.sp-order { margin: 4px 0 0; padding-left: 18px; }
+.sp-order li.on { color: var(--fg); font-weight: 500; }
+
+/* After a move: should it always be so? */
+.sp-card { margin: 0 0 4px 66px; padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--live) 40%, var(--line)); background: var(--surface); }
+.sp-card .sp-acts { margin-top: 8px; }
+
+/* The rule step: which time a rule should match. */
+.sp-rule { margin: 2px 8px 8px 42px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.sp-rule fieldset { border: 0; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sp-radio { display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.sp-radio:hover { background: var(--sp-hover); }
+.sp-radio input { margin: 0; accent-color: var(--focus); }
+.sp-radio .sp-sec { grid-column: 2; }
+.sp-rule .sp-acts { margin-top: 10px; justify-content: flex-end; }
+
+/* ---------- screenshots ---------- */
+.sp-shots { margin: 14px 12px 12px; }
+.sp-shots-h .sp-shname { font-size: 15px; }
+.sp-shots-h { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+.sp-film { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.sp-film .m-shot { flex: none; }
+.sp-exp .sp-shots { margin: 0; }
+
+/* ---------- footer, selection bar, menus ---------- */
+.sp-selbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px var(--sp-pad); border-top: 1px solid var(--line); background: var(--sunk); }
+.sp-selbar > .sp-body { flex: 1; }
+.sp-confirm { flex: none; padding: 10px var(--sp-pad); border-top: 1px solid var(--line); background: var(--surface); }
+.sp-confirm .sp-acts { margin-top: 8px; justify-content: flex-end; }
+
+.sp-menu { position: fixed; z-index: 80; width: 284px; max-height: min(520px, 72vh); overflow-y: auto; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .45); font: 400 13px/1.4 var(--sans); animation: sp-fade .1s ease-out; }
+.sp-menu button, .sp-menu input { font: inherit; color: inherit; }
+.sp-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 2px; }
+.sp-menu .sp-lab { padding: 6px 8px 2px; }
+.sp-search { width: 100%; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); outline: none; }
+.sp-search:focus { border-color: var(--focus); }
+.sp-opt { width: 100%; display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border: 0; border-radius: 7px; background: none; text-align: left; cursor: pointer; }
+.sp-opt.in { padding-left: 24px; }
+.sp-opt[aria-selected="true"], .sp-opt:hover { background: var(--sunk); }
+.sp-opt.cur { font-weight: 500; }
+.sp-key { min-width: 18px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--line); text-align: center; }
+/* Keys mean nothing on a touch screen. */
+@media (hover: none) and (pointer: coarse) { .sp-key { visibility: hidden; } }
+.sp-switch { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 7px; background: none; text-align: left; cursor: pointer; }
+.sp-switch:hover { background: var(--sunk); }
+.sp-switch > span:first-child { flex: 1; min-width: 0; }
+.sp-switch:disabled { cursor: default; }
+.sp-switch:disabled:hover { background: none; }
+.sp-tog { flex: none; width: 28px; height: 16px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; }
+.sp-tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); transition: transform .15s; }
+.sp-switch[aria-checked="true"] .sp-tog { background: var(--live); }
+.sp-switch[aria-checked="true"] .sp-tog::after { transform: translateX(12px); }
+.sp-menu .sp-why-line { padding: 4px 8px 2px; }
+.sp-act { width: 100%; display: block; padding: 7px 8px; border: 0; border-radius: 7px; background: none; text-align: left; cursor: pointer; }
+.sp-act:hover { background: var(--sunk); }
+.sp-act.danger { color: var(--block); }
+.sp-new { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; }
+
+/* ---------- Add time ---------- */
+.sp-add { margin: 6px 8px 10px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
+.sp-form { display: grid; grid-template-columns: 64px 1fr; gap: 10px 12px; align-items: center; margin-top: 10px; }
+.sp-form .sp-acts { gap: 6px; }
+.sp-input { padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.sp-input:focus { outline: none; border-color: var(--focus); }
+.sp-input[type="time"] { width: 104px; font-family: var(--mono); font-size: 12px; }
+.sp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.sp-chip[aria-pressed="true"] { border-color: var(--fg); background: var(--sunk); font-weight: 500; }
+.sp-add .sp-acts.end { justify-content: flex-end; margin-top: 12px; }
+
+/* ---------- lightbox, extended ---------- */
+.sp-lb { display: flex; align-items: center; gap: 10px; padding: 10px 14px 0; font: 400 13px/1.4 var(--sans); color: var(--fg); }
+.sp-lb .sp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- loading ---------- */
+.sp-skel { display: grid; grid-template-columns: 24px 1fr 64px 44px; gap: 10px; align-items: center; padding: 10px 8px; }
+.sp-skel i { display: block; height: 10px; border-radius: 5px; background: var(--sunk); animation: sp-pulse 1.2s ease-in-out infinite alternate; }
+.sp-skel i:first-child { height: 24px; border-radius: 6px; }
+@keyframes sp-pulse { from { opacity: .55; } to { opacity: 1; } }
+
+/* The rules walkthrough, steps 2 and 3, at the top of the panel. */
+.m-walk { position: relative; display: flex; align-items: baseline; gap: 10px; margin: 4px 8px 10px; padding: 10px 34px 10px 12px; border-radius: 10px; background: var(--fg); color: var(--surface); font-size: 13px; line-height: 1.4; }
+.m-walk b { font-weight: 600; }
+.m-walk.done { display: block; }
+.m-walk-n { flex: none; font-size: 11px; line-height: 1.3; font-weight: 600; opacity: .75; }
+.m-walk-x { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: inherit; opacity: .75; background: none; border: 0; cursor: pointer; font: inherit; }
+.m-walk-x:hover { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-menu, .sp-skel i, .sp-cast, .sp-head:hover .sp-cast { animation: none; }
+  .sp.mac, .sp-scrim { animation: sp-fade .15s ease-out both; }
+  .sp.mac.leaving, .sp-scrim.leaving { animation: sp-fade-out .12s ease-in both; }
+  .sp-tog, .sp-tog::after, .sp-chev svg { transition: none; }
+}

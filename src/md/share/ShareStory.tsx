@@ -1,0 +1,221 @@
+/**
+ * "Share your day": a full-screen picker of the eight story styles with live previews, two privacy
+ * toggles (both off by default), and the hand-off: the iOS share sheet or Instagram Stories on the
+ * iPhone, Save PNG or the share menu on the Mac. The image is drawn on the device.
+ */
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { inTauri } from "../../api";
+import { md, type DayView } from "../api";
+import { buildStoryDay } from "./data";
+import { LAYOUTS, storyHtml, type StoryOpts } from "./layouts";
+import { installStoryStyles, storyPng } from "./render";
+import "./share.css";
+
+/** Copied to the clipboard on every share, for an Instagram link sticker: the MyDay site. */
+const SHARE_LINK = "https://trymyday.com";
+/**
+ * The Meta App ID Instagram needs for a direct Stories hand-off (source_application). Empty until
+ * MyDay has one: the Instagram button then opens the share sheet, where Instagram is one tap.
+ */
+const INSTAGRAM_APP_ID = "";
+
+type Platform = "ios" | "mac";
+
+export default function ShareStory({ date, platform, onClose }: { date: string; platform: Platform; onClose: () => void }) {
+  const [view, setView] = useState<DayView | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [opts, setOpts] = useState<StoryOpts>({ logo: false, proj: false });
+  const [idx, setIdx] = useState(0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [size, setSize] = useState({ w: 270, h: 480 });
+  const stage = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    installStoryStyles();
+    md.day(date)
+      .then(setView)
+      .catch((e) => setErr(String(e?.message ?? e)));
+  }, [date]);
+
+  const sd = useMemo(() => (view ? buildStoryDay(view) : null), [view]);
+
+  // The biggest 9:16 frame that fits the stage.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const fit = () => {
+      const W = el.clientWidth,
+        H = el.clientHeight - 72;
+      let h = Math.max(200, H),
+        w = (h * 9) / 16;
+      if (w > W * 0.84) {
+        w = W * 0.84;
+        h = (w * 16) / 9;
+      }
+      setSize({ w: Math.floor(w), h: Math.floor(h) });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const go = (i: number) => {
+    const t = track.current;
+    const n = Math.max(0, Math.min(LAYOUTS.length - 1, i));
+    if (t) t.scrollTo({ left: n * t.clientWidth, behavior: "smooth" });
+    setIdx(n);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft") go(idx - 1);
+      else if (e.key === "ArrowRight") go(idx + 1);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
+
+  const layout = LAYOUTS[idx];
+  const fileName = `MyDay ${date} ${layout.name}`.replace(/[^\w .()-]+/g, " ").replace(/\s+/g, " ").trim() + ".png";
+
+  async function send(mode: "sheet" | "instagram" | "save" | "share", e?: MouseEvent<HTMLButtonElement>) {
+    if (!sd || busy) return;
+    const r = e?.currentTarget.getBoundingClientRect();
+    setNote(null);
+    setBusy("Drawing your day...");
+    try {
+      const png = await storyPng(storyHtml(layout.k, sd, opts));
+      if (!inTauri) {
+        const a = document.createElement("a");
+        a.href = `data:image/png;base64,${png}`;
+        a.download = fileName;
+        a.click();
+        setNote("Downloaded.");
+        return;
+      }
+      setBusy(mode === "save" ? "Saving..." : "Opening...");
+      const res = await invoke<string>("share_story", {
+        png,
+        name: fileName,
+        mode,
+        link: SHARE_LINK,
+        instagramAppId: INSTAGRAM_APP_ID || null,
+        anchor: r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null,
+      });
+      if (mode === "save") setNote(`Saved to Downloads: ${res.split("/").pop()}`);
+      else if (res !== "cancelled") setNote("The link is on your clipboard: paste it into a link sticker.");
+    } catch (x) {
+      setErr(String((x as Error)?.message ?? x));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const scale = size.w / 1080;
+  return (
+    <div className={`mds-share ${platform}`} role="dialog" aria-modal="true" aria-label="Share your day">
+      <div className="mds-top">
+        <button className="mds-x" onClick={onClose} aria-label="Close">
+          ✕
+        </button>
+        <div className="mds-title">Share your day</div>
+        <div className="mds-count">
+          {idx + 1}/{LAYOUTS.length}
+        </div>
+      </div>
+
+      <div className="mds-stage" ref={stage}>
+        {err && <div className="mds-err">{err}</div>}
+        {!sd && !err && <div className="mds-wait">Loading your day...</div>}
+        {sd && (
+          <div
+            className="mds-track"
+            ref={track}
+            onScroll={(e) => {
+              const t = e.currentTarget;
+              const i = Math.round(t.scrollLeft / Math.max(1, t.clientWidth));
+              if (i !== idx) setIdx(i);
+            }}
+          >
+            {LAYOUTS.map((l, i) => (
+              <div className="mds-slide" key={l.k}>
+                <button className="mds-frame" style={{ width: size.w, height: size.h }} onClick={() => go(i)} aria-label={`${l.name} style`} tabIndex={-1}>
+                  {Math.abs(i - idx) <= 1 ? (
+                    <div className="mds-scale" style={{ transform: `scale(${scale})` }} dangerouslySetInnerHTML={{ __html: storyHtml(l.k, sd, opts) }} />
+                  ) : null}
+                </button>
+                <div className="mds-name">
+                  <b>{l.name}</b>
+                  <span>{l.why}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {sd && idx > 0 && (
+          <button className="mds-nav prev" onClick={() => go(idx - 1)} aria-label="Previous style">
+            ‹
+          </button>
+        )}
+        {sd && idx < LAYOUTS.length - 1 && (
+          <button className="mds-nav next" onClick={() => go(idx + 1)} aria-label="Next style">
+            ›
+          </button>
+        )}
+      </div>
+
+      <div className="mds-dots" aria-hidden="true">
+        {LAYOUTS.map((l, i) => (
+          <span key={l.k} className={i === idx ? "on" : ""} />
+        ))}
+      </div>
+
+      <div className="mds-toggles">
+        <Toggle on={opts.logo} label="App logos" onChange={(logo) => setOpts((o) => ({ ...o, logo }))} />
+        <Toggle on={opts.proj} label="Project names" onChange={(proj) => setOpts((o) => ({ ...o, proj }))} />
+      </div>
+
+      <div className="mds-actions">
+        {platform === "ios" ? (
+          <>
+            <button className="mds-btn" disabled={!sd || !!busy} onClick={(e) => send("sheet", e)}>
+              Share...
+            </button>
+            <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("instagram", e)}>
+              Instagram Stories
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="mds-btn" disabled={!sd || !!busy} onClick={(e) => send("save", e)}>
+              Save PNG
+            </button>
+            <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("share", e)}>
+              Share...
+            </button>
+          </>
+        )}
+      </div>
+      <div className="mds-foot" aria-live="polite">
+        {busy ?? note ?? "Only categories and times, unless you switch on logos or projects. Drawn on this device."}
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button className={`mds-tog${on ? " on" : ""}`} role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+      <span className="mds-knob" />
+      {label}
+    </button>
+  );
+}

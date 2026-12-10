@@ -1,0 +1,316 @@
+/* The iPhone app in the Journal style (PhoneHome.tsx). Builds on the Mac home's tokens and pieces
+   in ../home/home.css (.hx, .hxa-*) and resizes them for one thumb. Max font weight 600. */
+
+.hx.px { min-height: 100vh; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); -webkit-tap-highlight-color: transparent; }
+html.m-page body:has(.px) { background: var(--bg); }
+/* An app, not a page: nothing selects or calls out under a finger (scrubbing the band started a
+   text selection), except where you type. Sheets are portaled into <body>, so this covers them. */
+html.m-page body:has(.px) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.m-page body:has(.px) :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.px-main { padding: 0 18px; }
+.px-msg { padding: 60px 0; text-align: center; font-size: 15px; color: var(--soft); }
+
+/* header: the day picker on the left, share and settings on the right */
+.px-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 18px 8px; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); background: var(--bg); border-bottom: 1px solid var(--line); }
+.px-picker { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.hx .px-arrow { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; line-height: 1; padding-bottom: 2px; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); flex: none; text-align: center; transition: transform .25s var(--spring); }
+.hx .px-arrow:active:not(:disabled) { transform: scale(.88); }
+.hx .px-arrow:disabled { opacity: .3; }
+.hx .px-when { display: grid; line-height: 1.1; padding: 0 6px; min-width: 0; }
+.px-when b { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-when small { font-size: 11.5px; color: var(--soft); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx .px-back { font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; padding: 8px 4px; }
+.px-back span { font-size: 24px; line-height: 0; margin-top: -2px; }
+.px-actions { display: flex; gap: 8px; flex: none; }
+.hx .px-round { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); transition: transform .25s var(--spring), color .2s; }
+.hx .px-round:active { transform: scale(.9); }
+.hx .px-round.on { color: var(--ink); }
+
+/* the floating Day / Week / Month pill, in reach of the thumb */
+.px-dock { position: fixed; z-index: 35; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -16px rgba(0, 0, 0, .45); }
+.hx .px-dock button { padding: 10px 20px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--soft); transition: color .2s, background .25s var(--ease); }
+.hx .px-dock button.on { background: var(--ink); color: var(--bg); }
+
+/* brand and hero */
+.px-hero { padding: 14px 0 18px; touch-action: pan-y; animation: hxa-rise .7s var(--ease) both; }
+.px-hero .hxa-kicker { font-size: 13px; margin-bottom: 8px; flex-wrap: wrap; row-gap: 6px; column-gap: 8px; }
+.hx.px .px-hero h1 { font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1.04; letter-spacing: -.04em; margin: 0; text-wrap: balance; }
+.px-hero mark { background: none; color: inherit; position: relative; z-index: 0; }
+.px-hero mark::before { content: ""; position: absolute; left: -.06em; right: -.08em; bottom: .04em; height: .4em; z-index: -1; border-radius: .12em .3em .18em .26em; background: color-mix(in srgb, var(--mk) 30%, transparent); transform: skew(-8deg) rotate(-1deg); transform-origin: left; animation: hxa-swipe .8s var(--ease) .35s both; }
+.px-hero .hxa-lede { font-size: 16px; line-height: 1.6; margin-top: 12px; }
+.hx .px-hero .hxa-word { padding: 0 1px; }
+.px-sheet-hero { padding-top: 22px; }
+
+/* tiles: two columns, Work across the top */
+.px-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.px-bento .hxa-tile { min-height: 98px; padding: 12px 13px; border-radius: 18px; animation: hxb-pop .5s var(--spring) both; }
+.hx .px-bento .hxa-tile:active { transform: scale(.97); }
+.px-bento .hxa-tile .big { font-size: 27px; }
+.px-bento .hxa-tile.work { flex-direction: column !important; align-items: flex-start; }
+.px-bento .hxa-tile .projs { margin: 8px -13px -2px; padding: 0 13px 2px; width: calc(100% + 26px); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+.px-bento .hxa-tile .projs::-webkit-scrollbar { display: none; }
+.px-bento .hxa-tile .proj { flex: none; }
+.px-bento .hxa-tile.quiet .row { flex-direction: column; gap: 2px; margin-top: auto; }
+.px-bento .hxa-tile.quiet .row b { font-size: 18px; }
+
+/* the unsure blocks */
+.hx .px-ask { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 13px 15px; border-radius: 16px; background: color-mix(in srgb, var(--play) 12%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--play) 30%, var(--line)); }
+.px-ask i { width: 9px; height: 9px; border-radius: 50%; background: var(--play); box-shadow: 0 0 0 4px color-mix(in srgb, var(--play) 25%, transparent); flex: none; animation: px-beat 1.8s ease-in-out infinite; }
+.px-ask span { flex: 1; display: grid; }
+.px-ask b { font-weight: 600; font-size: 15px; }
+.px-ask small { font-size: 13px; color: var(--soft); }
+.px-ask em { font-style: normal; font-size: 22px; color: var(--soft); }
+@keyframes px-beat { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--play) 10%, transparent); } }
+.px-nudge { margin-top: 10px; }
+
+/* the band */
+.px-band { padding: 22px 0 6px; }
+.px-band-title { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -.025em; }
+.px-band .hxa-expand { padding: 6px 11px; font-size: 13px; }
+.px-band .track { height: 56px; border-radius: 14px; touch-action: pan-y; cursor: crosshair; }
+.px-band .run { border-right-width: 1.5px !important; padding: 0 8px !important; transition: filter .2s, transform .25s var(--spring); }
+.px-band .run span { font-size: 12px; }
+.px-band .run.on:not(.untracked) { filter: brightness(1.12) saturate(1.1); box-shadow: inset 0 0 0 2px var(--paper); z-index: 2; }
+.px-band .run.untracked.on { background: color-mix(in srgb, var(--ink) 8%, transparent) !important; }
+.px-band .now { width: 2px; }
+.px-cursor { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 2px; z-index: 4; pointer-events: none; box-shadow: 0 0 0 2px var(--bg); }
+.px-band .pips { height: 12px; pointer-events: none; }
+.px-band .pips i { cursor: default; }
+.px-band .hours { font-size: 11.5px; }
+.px-band .hours span.end { transform: translateX(-100%); color: var(--faint); }
+.px-band-hint { margin: 6px 0 0; font-size: 13px; color: var(--faint); }
+
+.px-pick { margin-top: 10px; background: var(--paper); border-radius: 16px; padding: 12px 14px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, var(--line)), var(--shadow); display: grid; gap: 2px; animation: hxa-drop .2s var(--ease) both; position: relative; overflow: hidden; }
+.px-pick::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.px-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.px-pick-head b { font-weight: 600; font-size: 16px; }
+.hx .px-pick-head button { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: var(--soft); background: var(--sunk); margin: -2px -4px 0 0; }
+.px-pick .when { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.px-pick ul { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: 14px; }
+.px-pick li { display: flex; gap: 10px; justify-content: space-between; }
+.px-pick li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.px-pick li em { font-style: normal; color: var(--soft); flex: none; }
+.hx .px-pick li button { display: flex; gap: 10px; justify-content: space-between; width: 100%; padding: 5px 0; min-width: 0; }
+.px-pick li button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx .px-pick li button:active { opacity: .6; }
+.hx .px-pick-go { margin-top: 10px; justify-self: start; font-size: 14px; font-weight: 500; padding: 8px 13px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, var(--line)); }
+
+.px-band .hxa-lanes { gap: 12px; }
+.px-band .hxa-lanes .ltrack { height: 24px; }
+.px-band .hxa-lanes .seg { min-width: 3px; }
+.hx .px-band .hxa-lanes .seg:active { transform: scaleY(1.4); }
+
+/* the story */
+.px-story { margin-top: 14px; }
+.px-hint { font-size: 13px; color: var(--faint); margin: 0 0 14px; }
+.px-story .hxa-part h2 { font-size: 23px; }
+.px-story .hxa-part ol::before { left: 47px; }
+.px-story .hxa-moment { grid-template-columns: 38px 1fr; gap: 20px; }
+.px-story .hxa-moment::before { left: 42px; }
+.px-story .hxa-moment .t { font-size: 12.5px; padding-top: 14px; }
+.px-story .hxa-moment .body { padding: calc(11px + var(--grow) * 10px) 14px; border-radius: 15px; touch-action: pan-y; gap: 5px 10px; }
+.hx .px-story .hxa-moment .body:hover { transform: none; }
+.px-story .hxa-moment .title { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.px-story .hxa-moment .len { font-size: 12.5px; padding: 2px 9px; align-self: start; }
+.px-story .hxa-moment .meta { font-size: 12.5px; gap: 8px; }
+.px-story .hxa-moment .proj { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.px-story .hxa-moment .body.flash { animation: px-flash .7s var(--ease); }
+@keyframes px-flash { 30% { box-shadow: inset 0 0 0 2px var(--c), var(--shadow); transform: scale(.98); } }
+.px-story .m-pending { grid-column: 1 / -1; justify-self: start; }
+.px-swipe { position: relative; min-width: 0; }
+.px-flip { position: absolute; inset: 0; border-radius: 15px; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; font-size: 14px; font-weight: 600; color: #fff; background: var(--f); }
+.px-story .hxa-gap { padding-left: 64px; }
+.px-story .hxa-gap::before { left: 47px; }
+.px-story .hxa-sleep { grid-template-columns: 38px 1fr; gap: 20px; }
+.px-story .hxa-sleep::before { left: 42px; }
+.px-story .hxa-sleep .t { font-size: 12.5px; }
+.px-story .hxa-sleep .body { padding: 12px 14px; font-size: 14px; }
+
+.px-lane { padding: 2px 0; }
+.px-lane::before { width: 8px; height: 8px; left: 44px !important; top: 16px !important; }
+.hx .px-lane-body { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border-radius: 13px; background: color-mix(in srgb, var(--c) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 16%, var(--line)); }
+.px-lane-body .ic { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--paper)); flex: none; }
+.px-lane-body .ic i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.px-lane-body .n { flex: 1; min-width: 0; display: grid; font-size: 14.5px; font-weight: 500; line-height: 1.2; }
+.px-lane-body .n small { font-size: 12px; font-weight: 400; color: var(--soft); }
+.px-lane-body .v { font-size: 12.5px; color: var(--soft); flex: none; }
+.px-lane .t { padding-top: 10px !important; }
+
+/* cards under the story */
+.px-card { margin-top: 14px; }
+.px-logos { grid-template-columns: repeat(4, 1fr); }
+.px-note { margin: 14px 4px 0; }
+.px-wrow .n { display: grid; gap: 5px; }
+.px-wrow .n i { display: block; height: 5px; border-radius: 3px; min-width: 4px; }
+
+/* week, month, setup */
+.px-panel { padding: 14px; border-radius: 20px; }
+.px-panel + .px-hint { margin: 8px 4px 0; }
+.px-month .hxa-sheet { padding-top: 18px; }
+.px-month .hxa-sheet-head h1 { font-size: 34px; }
+.px-month .hxa-sheet-head p { font-size: 15px; }
+.px-month .hxm-cal { gap: 4px; padding: 10px; border-radius: 20px; }
+.px-month .hxm-day { height: 70px; padding: 5px 5px 4px; border-radius: 10px; gap: 2px 3px; }
+.px-month .hxm-day .n { font-size: 12.5px; }
+.px-month .hxm-day .w { font-size: 11px; letter-spacing: -.03em; grid-column: 1 / -1; grid-row: 2; }
+.px-month .hxm-day .stack { width: 6px; grid-row: 1; height: 26px; border-radius: 3px; }
+.px-month .hxm-wd { font-size: 11px; }
+.px-month .hxm-proj { font-size: 13.5px; }
+.px-setup { padding-top: 10px; }
+
+/* the settings sheet */
+.px-menu { display: grid; gap: 4px; padding-bottom: 8px; }
+.px-menu-brand { display: flex; align-items: center; gap: 9px; padding: 2px 6px 10px; font-family: "Bricolage Grotesque", "Inter", sans-serif; font-weight: 600; font-size: 20px; letter-spacing: -.03em; }
+.px-menu button { display: grid; gap: 2px; text-align: left; padding: 12px 12px; border-radius: 14px; border: 0; background: color-mix(in srgb, var(--fg, #888) 5%, transparent); color: inherit; font: inherit; }
+.px-menu button:active { background: color-mix(in srgb, var(--fg, #888) 10%, transparent); }
+.px-menu b { font-weight: 500; font-size: 16px; }
+.px-menu small { font-size: 13px; opacity: .65; }
+
+@media (prefers-reduced-motion: reduce) {
+  .px-hero, .px-bento .hxa-tile, .px-pick, .px-ask i { animation: none; }
+}
+
+/* The app's own stylesheet has a keycap class `.k`; the tiles' labels are not keycaps. */
+.px .hxa-tile .k { justify-content: flex-start; height: auto; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-family: inherit; line-height: 1.3; }
+
+/* header: the day flush left; to check, the two chevrons, share and settings on the right */
+.hx .px-top .px-when { padding: 0; }
+.px-actions { align-items: center; gap: 6px; }
+.px-arrows { display: inline-flex; gap: 4px; }
+.hx .px-top .px-arrow { width: 32px; height: 32px; font-size: 20px; }
+.hx .px-top .px-round { width: 34px; height: 34px; }
+.hx .px-check { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; background: color-mix(in srgb, var(--play) 14%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--play) 32%, var(--line)); }
+.px-check i { width: 7px; height: 7px; border-radius: 50%; background: var(--play); box-shadow: 0 0 0 3px color-mix(in srgb, var(--play) 25%, transparent); animation: px-beat 1.8s ease-in-out infinite; }
+
+/* the top bar runs up under the iPhone's clock as one solid surface (the native view behind the
+   status bar is painted the same color in PhonePlugin.swift), with its rule at the bottom */
+
+/* the page slides a little in the direction of the swipe */
+.px-main.slide-l { animation: px-in-l .32s var(--ease) both; }
+.px-main.slide-r { animation: px-in-r .32s var(--ease) both; }
+@keyframes px-in-l { from { opacity: .3; transform: translateX(36px); } }
+@keyframes px-in-r { from { opacity: .3; transform: translateX(-36px); } }
+@media (prefers-reduced-motion: reduce) { .px-main.slide-l, .px-main.slide-r { animation: none; } }
+.hx.px { overflow-x: clip; }
+
+/* the pager: the page in the flow, its neighbours one screen to each side, cut to one screen tall */
+.px-pager { position: relative; }
+.px-track { position: relative; will-change: transform; }
+.px-page.prev, .px-page.next { position: absolute; left: 0; right: 0; height: 100vh; overflow: hidden; pointer-events: none; }
+.px-page.prev { transform: translateX(calc(-100% - 36px)); }
+.px-page.next { transform: translateX(calc(100% + 36px)); }
+/* The pills under the band: tap one for what it means. */
+.px-hero button.hxa-settling { font: inherit; font-size: 12px; border: 0; cursor: pointer; }
+/* The device chips (Computer, Phone, TV): a glyph and the time; a tap shows the note. */
+.px-hero button.px-chip-src { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+.px-pill-why { font-size: 13px; line-height: 1.4; color: var(--soft); margin: -4px 0 10px; max-width: 34em; }
+
+/* ------------------------------------------------------------------------------------------- */
+/* Header: the Dome and the MyDay wordmark, the date tight under it, the sorted pill on the right */
+.hx.px { --ok: #2f9e5f; --ok-ink: #1f7a46; --bad: #d4493b; --bad-ink: #b23a2e; --brand: #FF6A1A; }
+@media (prefers-color-scheme: dark) { .hx.px { --ok: #3fb574; --ok-ink: #7fdaa6; --bad: #e0675a; --bad-ink: #f29a90; } }
+.hx .px-top .px-when { display: flex; align-items: center; gap: 8px; padding: 0; min-width: 0; text-align: left; }
+.px-dome { flex: none; display: block; overflow: visible; }
+.px-word { display: grid; flex: none; min-width: 0; max-width: 40vw; line-height: 1; }
+.px-top .px-word b { font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1; letter-spacing: -.035em; }
+.px-top .px-word small { font-family: var(--sans); font-weight: 500; font-size: 12px; line-height: 1; margin-top: 1px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.hx .px-sorted { position: relative; display: inline-flex; align-items: center; height: 30px; padding: 0; border: 0; border-radius: 999px; overflow: hidden; white-space: nowrap; font-family: var(--sans); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ok-ink); background: color-mix(in srgb, var(--ok) 13%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 30%, var(--line)); transition: width .3s var(--ease), background-color .3s var(--ease), color .3s var(--ease), box-shadow .3s var(--ease); }
+.hx .px-sorted.solid { color: #fff; background: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.hx .px-sorted.warn { color: var(--ink); background: color-mix(in srgb, var(--play) 14%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--play) 32%, var(--line)); }
+.hx .px-sorted.fail { color: var(--bad-ink); background: color-mix(in srgb, var(--bad) 13%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 32%, var(--line)); }
+.px-sorted .ghost { position: absolute; left: 0; top: 0; visibility: hidden; padding: 0 11px; white-space: nowrap; }
+.px-sorted .txt { padding: 0 11px; animation: px-fade .3s var(--ease) both; }
+@keyframes px-fade { from { opacity: 0; } }
+
+/* Footer: Day / Week / Month with "N to check" beside it */
+.px-foot { position: fixed; z-index: 35; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.px-foot .px-dock { position: static; transform: none; left: auto; bottom: auto; }
+.hx .px-foot:has(.px-check) .px-dock button { padding: 10px 15px; }
+.hx .px-foot .px-check { height: 44px; padding: 0 15px; font-size: 14px; background: color-mix(in srgb, var(--play) 16%, color-mix(in srgb, var(--paper) 88%, transparent)); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--play) 34%, var(--line)), 0 18px 40px -16px rgba(0, 0, 0, .45); animation: hxb-pop .4s var(--spring) both; }
+.hx .px-foot .px-check:active { transform: scale(.95); }
+
+/* Bricolage is for the wordmark and the H1 only: section titles, numbers and block titles use the UI font */
+.hx.px .px-band-title, .hx.px .hxa-part h2, .hx.px .hxa-card h3, .hx.px .hxa-tile .big, .hx.px .hxa-tile .row b, .hx.px .hxa-moment .title, .hx.px .hxa-sleep b, .hx.px .hxm-day .w { font-family: var(--sans); letter-spacing: -.015em; }
+.hx.px .px-band-title { font-size: 17px; font-weight: 600; }
+.hx.px .px-story .hxa-part h2 { font-size: 19px; font-weight: 600; }
+.hx.px .px-bento .hxa-tile .big { font-size: 25px; font-weight: 600; letter-spacing: -.025em; }
+.hx.px .px-story .hxa-moment .title { font-weight: 500; font-size: 15.5px; }
+.px-band { padding-top: 10px; }
+.px-band + .px-hero { padding-top: 8px; }
+
+/* ------------------------------------------------------------------------------------------- */
+/* Pull to refresh: the room above the band, the device chips, the cast                         */
+.px-pullwrap { position: relative; }
+/* The room above the band: it sits just above the page and comes into view as the finger moves
+   the page down (a transform on .px-pullwrap; nothing is laid out again). */
+.px-pull { position: absolute; left: 0; right: 0; z-index: 6; overflow: visible; pointer-events: none; }
+.px-chips, .px-cast { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; justify-content: center; align-items: center; }
+.px-chips { gap: 6px; transition: opacity .3s var(--ease), transform .3s var(--ease); }
+.px-chips.gone { opacity: 0; transform: translateY(calc(-50% - 10px)); }
+.px-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line), 0 6px 16px -10px rgba(0, 0, 0, .35); animation: px-chip-in .28s var(--spring) both; }
+.px-chip:nth-child(2) { animation-delay: 50ms; }
+.px-chip:nth-child(3) { animation-delay: 100ms; }
+.px-chip svg { color: var(--soft); flex: none; }
+.px-chip .n { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.px-chip .st { position: relative; width: 13px; height: 13px; border-radius: 50%; flex: none; border: 2px solid color-mix(in srgb, var(--brand) 22%, transparent); border-top-color: var(--brand); animation: px-spin .7s linear infinite; transition: background-color .2s, border-color .2s; }
+.px-chip.done .st { animation: px-check-in .3s var(--spring) both; border-color: var(--ok); background: var(--ok); }
+.px-chip.done .st::after { content: ""; position: absolute; left: 2.6px; top: .6px; width: 2.6px; height: 5.4px; border: solid #fff; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+/* Not reached: a red dot with a cross, never a check (the Mac did not answer). */
+.px-chip.fail .st { animation: px-check-in .3s var(--spring) both; border-color: var(--bad); background: var(--bad); }
+.px-chip.fail .st::before, .px-chip.fail .st::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 1.6px; background: #fff; border-radius: 1px; }
+.px-chip.fail .st::before { transform: translate(-50%, -50%) rotate(45deg); }
+.px-chip.fail .st::after { transform: translate(-50%, -50%) rotate(-45deg); }
+@keyframes px-spin { to { transform: rotate(360deg); } }
+@keyframes px-check-in { from { transform: scale(.5); } }
+@keyframes px-chip-in { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+
+.px-cast { gap: 18px; top: calc(50% + 4px); }
+.px-char { position: relative; width: 34px; height: 34px; --c: var(--other); animation: px-pop var(--pop, .22s) var(--spring) both; }
+.px-char.work { --c: var(--work); }
+.px-char.people { --c: var(--people); }
+.px-char.play { --c: var(--play); }
+.px-char img { display: block; width: 34px; height: 34px; filter: grayscale(1); opacity: .45; transition: filter .35s var(--ease), opacity .35s var(--ease), transform .35s var(--spring); }
+.px-char.lit img { filter: none; opacity: 1; transform: scale(1.06); }
+.px-char b { position: absolute; top: -4px; right: -16px; padding: 1px 5px; border-radius: 999px; font-size: 10.5px; font-weight: 600; line-height: 1.35; color: #fff; background: var(--c); box-shadow: 0 0 0 2px var(--bg); opacity: 0; transform: scale(.6); transition: opacity .25s var(--ease), transform .3s var(--spring); }
+.px-char.lit b { opacity: 1; transform: none; }
+@keyframes px-pop { from { opacity: 0; transform: scale(.4) translateY(6px); } }
+.px-dot { position: absolute; left: 0; top: 0; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--c, var(--brand)); opacity: 0; z-index: 7; }
+.px-dot.work { --c: var(--work); }
+.px-dot.people { --c: var(--people); }
+.px-dot.play { --c: var(--play); }
+
+/* The band follows the pull: the unsorted gap (sorted until to now) widens, the future shrinks.
+   pullCast.paintBand moves each piece with translateX / scaleX from its resting place every frame,
+   so nothing here transitions position or size (that would lag the finger and lay out again). */
+.px-band .run { transform-origin: 0 50%; }
+.px-band .track.warping .run { transition: opacity .2s var(--ease); animation: none; }
+.px-band .track.warping .run span { opacity: 0; }
+.px-band .run span { transition: opacity .15s var(--ease); }
+.px-band .hours span { transition: opacity .2s var(--ease); }
+.px-gap { position: absolute; top: 0; bottom: 0; left: 0; width: 0; z-index: 1; opacity: 0; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--paper) 30%, transparent) 5px 7px); transition: opacity .2s var(--ease), background-color .2s; }
+.px-gap.open { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--ink) 9%, transparent) 5px 7px), var(--sunk); }
+.px-band .track.busy { cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .px-chip, .px-char, .px-sorted .txt, .hx .px-foot .px-check { animation: none; }
+  /* The cast still shows, by fading (Reduce Motion keeps fades). */
+  .px-cast, .px-chips { animation: px-fade .35s ease both; }
+  .px-chip .st { animation-duration: 1.6s; }
+  .hx .px-sorted, .px-chips, .px-char img, .px-char b, .px-band .run, .px-gap, .px-band .hours span { transition: none; }
+}
+
+/* Quick check as a page: covers the app, slides in from the right (transform only). */
+.px-qc-page { position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(28px + env(safe-area-inset-bottom, 0px)); transition: transform .38s cubic-bezier(.32, .72, 0, 1); -webkit-user-select: none; user-select: none; }
+.px-qc-page.closing { transform: translate3d(100%, 0, 0); transition-duration: .3s; }
+@media (prefers-reduced-motion: reduce) { .px-qc-page { transition: opacity .2s ease; } .px-qc-page.closing { transform: none; opacity: 0; } }
+/* The page is the surface: the deck card draws no frame of its own on it. */
+.px-qc-page .mc-card { border: 0 !important; border-radius: 0 !important; background: var(--bg) !important; box-shadow: none !important; }
+.px-qc-page .mc-head { padding: 0 0 10px !important; }
+.px-qc-page .mc-body { padding: 12px 0 8px !important; }
+.px-qc-page .mc-says { margin: 0 0 12px !important; }
+.px-qc-page .mc-actions { padding: 0 0 14px !important; }
+.px-qc-page .mc-fix { padding: 12px 0 16px !important; }
+.px-qc-page .mc-foot-slot { padding: 0 0 4px !important; }
+
+.px-page-failed { margin: 48px 24px; color: var(--ink-2, #8a857e); font-size: 15px; line-height: 1.45; text-align: center; }

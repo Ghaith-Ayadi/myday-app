@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-09",
+  "points": [
+    {
+      "kind": "new",
+      "short": "Computer, Phone and TV chips",
+      "title": "One chip per device above your day",
+      "body": "The single \"Sorted until\" pill held the whole day back to its slowest source. Now each device has its own chip with its own time: Computer (when this Mac last sorted), Phone (when the iPhone last synced) and TV (when it was last read). MyDay also sorts again when you open it after ten minutes away."
+    },
+    {
+      "kind": "fixed",
+      "short": "Calls count all the way through",
+      "title": "A call counts all the way through",
+      "body": "MyDay now hears a call from the microphone, even when WhatsApp, Zoom or your browser is behind other windows. The quiet stretches of a call no longer turn into Away: it counts as People from start to end. Past days are corrected too."
+    },
+    {
+      "kind": "fixed",
+      "short": "Chats add up",
+      "title": "Chats and personal calls are Play, with People on top",
+      "body": "Personal chats and calls were filed only as People, so your tiles came up short of the day. They now count as Play with People on top, unless your rules say otherwise, and the tiles add up to the whole day."
+    },
+    {
+      "kind": "better",
+      "short": "Terminals find their project",
+      "title": "Terminal work goes to the right project",
+      "body": "In tmux, zellij, Herdr and other terminals with many panes, MyDay now follows the pane you're typing in and files the time under that folder's project."
+    },
+    {
+      "kind": "new",
+      "short": "Moved rows stay, then make a rule",
+      "title": "Fix one row, then make it a rule",
+      "body": "In the side panel, a row you move to another category now stays in view under \"Moved just now\" until you close the panel, with \"Make it a rule\" right on it. Settings › Rules also lets you change what a whole kind counts as (say, social feeds as Work), and picking a Mac app for a rule shows your apps with their icons."
+    },
+    {
+      "kind": "better",
+      "short": "Sort an Unsorted block in one go",
+      "title": "Sort a whole Unsorted block at once",
+      "body": "Open an Unsorted block and press Sort next to its time to put all of it in one category and project. The ··· on each row (apps, sites and Misc too) still moves one thing at a time."
+    },
+    {
+      "kind": "better",
+      "short": "Rows say how often",
+      "title": "Rows in the side panel say how many times",
+      "body": "A row that adds up several glances at one thing now says so, \"4 times, 10:07 to 22:55\", instead of a time range that never happened. Misc opens into the things inside it."
+    },
+    {
+      "kind": "fixed",
+      "short": "Check count goes down",
+      "title": "The menu bar's \"to check\" goes down as you answer",
+      "body": "The count stayed at 12 because only the cards on screen were counted. It now counts everything there is to check. \"Open in MyDay\" on the cards opens today with the full Quick check, not whatever day the window last showed."
+    },
+    {
+      "kind": "fixed",
+      "short": "Workouts show on the band",
+      "title": "A workout shows on the band",
+      "body": "A workout with every device left behind was drawn as Away, so an hour at the gym looked like an hour unaccounted for. It now shows as Move on the band, on the Mac, in the menu bar and on the iPhone. Click it to open the workout."
+    },
+    {
+      "kind": "fixed",
+      "short": "Away says why",
+      "title": "An Away block says what the Mac saw",
+      "body": "Clicking an Away block opened an empty panel. It now lists what the Mac saw in that time, one line each: the screen locked, the Mac asleep, or no keyboard or mouse, with the times, and the steps Apple Health has for those hours."
+    },
+    {
+      "kind": "fixed",
+      "short": "The band keeps short work",
+      "title": "Short work between two away stretches stays on the band",
+      "body": "The band at the top of the day tidied a lone ten-minute block into its neighbours, so a short burst of work between two away stretches was drawn as Away. It now stays what it was."
+    },
+    {
+      "kind": "better",
+      "short": "TV without Homebrew",
+      "title": "Your TV connects without installing anything",
+      "body": "MyDay now talks to Google TV and Android TV itself, so there's no Homebrew or adb to install. A TV that already allowed this Mac keeps working."
+    },
+    {
+      "kind": "better",
+      "short": "iPhone syncs more often",
+      "title": "The iPhone syncs through the day",
+      "body": "A closed MyDay on the iPhone now wakes about once an hour when Apple Health logs new steps, so the Mac hears from it even when you don't open it. If your watch's app hasn't sent last night's sleep to Health, the iPhone says so once, with how to fix it."
+    },
+    {
+      "kind": "better",
+      "short": "Whole day button removed",
+      "title": "The \"Whole day\" button is gone",
+      "body": "It swapped a block for its whole category without saying so. The category cards at the top already open the whole day."
+    },
+    {
+      "kind": "fixed",
+      "short": "Old iPhones hidden",
+      "title": "Settings no longer lists an old iPhone pairing",
+      "body": "A phone you re-paired showed twice, once as \"last heard from\" weeks ago. Only the phone you use is listed now. Pulling down to sync on the iPhone no longer shows a check mark unless the Mac answered."
+    },
+    {
+      "kind": "fixed",
+      "short": "Places is off for now",
+      "title": "Places is off while we rework it",
+      "body": "The Places lane could count the same hours several times over. It's hidden until it's right, and visits no longer add time to your day. Your iPhone keeps recording them, so they come back when Places does."
+    },
+    {
+      "kind": "new",
+      "short": "Watch or ring question",
+      "title": "The iPhone asks about your watch or ring",
+      "body": "When Apple Health is on but no watch or ring writes to it, setup on the iPhone asks whether you wear one and points to a short guide for yours. If one already shares with Apple Health, it says nothing."
+    }
+  ]
+}

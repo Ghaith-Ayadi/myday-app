@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-30",
+  "points": [
+    {
+      "kind": "fixed",
+      "short": "Open my day stays open",
+      "title": "Open my day stays open",
+      "body": "Clicking Open my day could close the window right after it opened and leave the menu bar icon doing nothing until you quit MyDay. The window now opens and stays, and the menu bar always answers."
+    },
+    {
+      "kind": "new",
+      "short": "Steps and one-bar sleep",
+      "title": "Your night as one bar, your steps by the hour",
+      "body": "With Apple Health on your iPhone, a short wake-up no longer splits last night in two: it is one bar, with the times you were up shown as lighter slices. Each hour you were awake gets a small bar for how much you walked."
+    },
+    {
+      "kind": "new",
+      "short": "Workouts in your day",
+      "title": "Workouts show up in your day",
+      "body": "A workout from Apple Health now gets its own row in the day on your Mac, at the time it started, like on the iPhone. Before, it counted in the totals but never appeared."
+    },
+    {
+      "kind": "better",
+      "short": "Clearer category lists",
+      "title": "Clearer lists when you open a category",
+      "body": "A site and its app are one row (Amazon in Chrome and the Amazon app are just Amazon), grouped by device. Things under 10 minutes share a Misc row, and chips like Watching or Shopping add up the time and filter to it."
+    },
+    {
+      "kind": "better",
+      "short": "Quick check waits an hour",
+      "title": "Quick check leaves the last hour alone",
+      "body": "Quick check no longer asks about something you were doing a few minutes ago, or about something that is still going. It waits until the hour has passed."
+    },
+    {
+      "kind": "better",
+      "short": "Health questions are Life",
+      "title": "Asking about your health counts as Life",
+      "body": "Asking an AI about a sore knee, a rash or a sore throat now counts as Life, not Work. Work phrases that only sound like health, such as a health check, stay Work."
+    },
+    {
+      "kind": "better",
+      "short": "Dating apps are Social",
+      "title": "Dating apps count as Social",
+      "body": "Dating apps and sites now count as Social in the category lists."
+    }
+  ]
+}

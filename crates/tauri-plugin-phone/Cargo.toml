@@ -1,0 +1,15 @@
+[package]
+name = "tauri-plugin-phone"
+version = "1.0.0"
+edition = "2021"
+description = "Myday's iPhone sources: Apple Health, visits, QR pairing, the iCloud Drive folder and Bonjour"
+license = "MIT"
+links = "tauri-plugin-phone"
+
+[dependencies]
+tauri = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

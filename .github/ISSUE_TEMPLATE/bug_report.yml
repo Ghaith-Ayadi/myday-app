@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in MyDay doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please don't paste real window titles, names or data you'd rather keep private: a made-up example in the same shape is just as useful. Security problems go to [private reporting](../security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: "1. Open ...\n2. Click ...\n3. See ..."
+  - type: input
+    id: version
+    attributes:
+      label: MyDay version
+      description: At the bottom of Settings.
+      placeholder: "1.1.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where
+      multiple: true
+      options: [Mac app, iPhone app, Built from source]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: macOS / iOS version
+      placeholder: "macOS 15.2, iOS 18.1"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots are welcome; crop or blur anything private.

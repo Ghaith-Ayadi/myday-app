@@ -1,0 +1,63 @@
+/* Onboarding: the AI step's sample question card (two answers, swipe or arrow keys). */
+.m-ask { max-width: 440px; user-select: none; -webkit-user-select: none; }
+.m-ask-sides { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.m-ask-pill { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); transition: background .15s, color .15s, border-color .15s, transform .15s; }
+.m-ask-pill.work.on { background: var(--work); border-color: var(--work); color: #fff; transform: scale(1.06); }
+.m-ask-pill.play.on { background: var(--play); border-color: var(--play); color: #fff; transform: scale(1.06); }
+.m-ask-stack { position: relative; height: 150px; }
+.m-ask-card { position: absolute; inset: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 6px 18px rgba(0, 0, 0, .08); display: flex; flex-direction: column; gap: 6px; }
+.m-ask-card.m-ask-front { cursor: grab; touch-action: none; transform-origin: 50% 110%; transition: transform .26s cubic-bezier(.2, .8, .3, 1.15), opacity .3s ease; z-index: 2; }
+.m-ask-card.m-ask-front.is-drag { cursor: grabbing; transition: none; }
+.m-ask-card.m-ask-front.is-fly { transition: transform .32s cubic-bezier(.4, 0, .9, .6), opacity .32s ease-in; }
+.m-ask-card.m-ask-next { transform: translateY(12px) scale(.94); opacity: .7; box-shadow: none; transition: transform .3s cubic-bezier(.2, .8, .3, 1), opacity .3s; animation: m-ask-in .3s ease-out; z-index: 1; }
+.m-ask-card.m-ask-next.is-up { transform: none; opacity: 1; }
+@keyframes m-ask-in { from { opacity: 0; transform: translateY(24px) scale(.9); } }
+.m-ask-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.m-ask-title { font-size: 14.5px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-ask-q { font-size: 13px; color: var(--muted); }
+.m-ask-opts { display: flex; gap: 8px; margin-top: auto; }
+.m-ask-opt { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; background: var(--sunk); color: var(--fg); transition: box-shadow .15s, background .15s; }
+.m-ask-opt i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.m-ask-opt.on { background: var(--surface); box-shadow: 0 0 0 2px var(--fg) inset; }
+.m-ask-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.m-ask-last { color: var(--live); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) {
+  .m-ask-card.m-ask-front, .m-ask-card.m-ask-front.is-fly, .m-ask-card.m-ask-next { transition: opacity .12s; animation: none; }
+}
+
+/* Welcome cards: wider, with the crafted vignettes (Vignettes.tsx). */
+.m-intro { max-width: 900px; }
+.m-intro .m-intro-points { gap: 18px; }
+.m-vig2 { width: 100%; height: auto; aspect-ratio: 2 / 1; display: block; margin-bottom: 10px; overflow: hidden; border-radius: 14px; }
+.m-vig-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.m-vig-chip { filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .18)); }
+.m-vig-card { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .12)); }
+.m-intro .m-intro-points > div:not(.m-fun-card) { border-top: 0; padding-top: 0; }
+
+/* Welcome: headline, then the three cards rise in one by one (CARD_IN in Onboarding.tsx matches). */
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.m-intro h1.m-display { animation: m-rise .55s cubic-bezier(.2, .8, .2, 1) .12s both; }
+.m-intro .lead { animation: m-rise .55s cubic-bezier(.2, .8, .2, 1) .24s both; }
+.m-intro .m-intro-points > div { animation: m-rise .48s cubic-bezier(.2, .8, .2, 1.08) calc(520ms + var(--i, 0) * 220ms) both; }
+
+/* The three-steps primer after Get started. */
+.m-primer { min-height: calc(100vh - 190px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 0; }
+.m-primer h1.m-display { font-size: 34px; line-height: 1.12; margin: 18px 0 26px; max-width: 18ch; text-wrap: balance; animation: m-rise .5s cubic-bezier(.2, .8, .2, 1) .08s both; }
+.m-primer-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 14px; text-align: left; }
+.m-primer-steps li { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 13px; color: var(--muted); animation: m-rise .45s cubic-bezier(.2, .8, .2, 1.08) calc(260ms + var(--i, 0) * 140ms) both; }
+.m-primer-steps i { font-style: normal; flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: var(--bg); font-size: 12.5px; font-weight: 600; }
+.m-primer-steps b { display: block; color: var(--fg); font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+@media (max-width: 760px) { .m-primer-steps { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .m-intro h1.m-display, .m-intro .lead, .m-intro .m-intro-points > div, .m-primer h1.m-display, .m-primer-steps li { animation: none; }
+}
+
+/* Privacy, said plainly on the permissions step (a tester, 8 Dec). */
+.m-privacy { margin-top: 14px; padding: 14px 16px; }
+.m-privacy-h { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+.m-privacy ul { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+.m-privacy li + li { margin-top: 3px; }
+
+/* Getting the iPhone app before pairing. */
+.m-getapp-steps { margin: 0; padding-left: 18px; line-height: 1.5; }
+.m-getapp-steps li + li { margin-top: 4px; }

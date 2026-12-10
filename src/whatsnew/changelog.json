@@ -1,0 +1,22 @@
+{
+  "_note": "Releases from before What's new notes existed. Newer versions come from notes/<version>.json. Shown in Settings › Changelog and on trymyday.com/changelog.",
+  "releases": [
+    {
+      "version": "1.0.5",
+      "date": "2026-11-26",
+      "points": [
+        { "kind": "new", "short": "New matcher", "title": "A new way of sorting your time", "body": "A rebuilt matcher decides work, play and projects, and is surer of itself more often." },
+        { "kind": "new", "short": "Notion workspaces", "title": "Notion workspaces map to projects", "body": "Time in a Notion workspace can belong to a project, like Slack workspaces and Chrome profiles." },
+        { "kind": "better", "short": "Quick check asks about accounts", "title": "Quick check asks about your accounts", "body": "Quick check asks once which project a new account belongs to, instead of asking block by block." },
+        { "kind": "new", "short": "Export and contribute", "title": "Export your data, or help improve MyDay", "body": "Save your labeled days as one CSV file, or sort 50 moments to help MyDay guess better. Nothing leaves your Mac unless you send it." }
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-11-25",
+      "points": [
+        { "kind": "new", "short": "Updates itself", "title": "MyDay updates itself", "body": "New versions install on their own and your data is backed up before every update." }
+      ]
+    }
+  ]
+}

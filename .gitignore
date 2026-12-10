@@ -1,0 +1,24 @@
+# Both a real folder and a link to another checkout's (worktrees share one).
+node_modules
+dist/
+src-tauri/target/
+/target/
+src-tauri/gen/
+.DS_Store
+*.log
+release/
+# Dumps and copies of real data never belong in the repo.
+*-dump.json
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+# Secrets and signing material never belong in the repo.
+.env
+.env.*
+*.p8
+*.p12
+*.pem
+*.key
+*.keychain-db
+.myday-signing/
+.uptime-signing/

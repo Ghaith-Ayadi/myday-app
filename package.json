@@ -1,0 +1,37 @@
+{
+  "name": "myday",
+  "private": true,
+  "version": "1.1.2",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "tauri": "tauri",
+    "preapp:dev": "bash scripts/prune-builds.sh || true",
+    "app:dev": "tauri dev",
+    "preapp:build": "bash scripts/prune-builds.sh || true",
+    "app:build": "tauri build --bundles app,dmg",
+    "prune": "bash scripts/prune-builds.sh",
+    "release": "bash scripts/release.sh"
+  },
+  "dependencies": {
+    "@fontsource/bricolage-grotesque": "5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@iconify-json/logos": "1.2.19",
+    "@tauri-apps/api": "^2.12.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "simple-icons": "16.36.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

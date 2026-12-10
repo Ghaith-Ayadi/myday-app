@@ -1,0 +1,4 @@
+# The build folder stays where the scripts, the Tauri CLI and every checkout expect it.
+# To share one build folder between checkouts, see scripts/share-target.sh.
+[build]
+target-dir = "src-tauri/target"

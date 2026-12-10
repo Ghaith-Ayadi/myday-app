@@ -1,0 +1,28 @@
+/* History backfill: first-run loader, inline note, estimated tag. Orange #FF6A1A accent, max weight 600. */
+.m-bf { --bf: #FF6A1A; width: 100%; max-width: 520px; margin: 0 0 16px; padding: 16px 18px 14px; border-radius: 16px; background: var(--paper, var(--surface, #1e1d1b)); box-shadow: inset 0 0 0 1px var(--line, #2f2d2a); color: var(--ink, var(--fg, #efede8)); animation: m-bf-in .4s ease both; }
+.m-bf.compact { padding: 12px 14px 11px; border-radius: 14px; }
+.m-bf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.m-bf-title { margin: 0; font-family: "Bricolage Grotesque", var(--sans, system-ui), sans-serif; font-weight: 600; font-size: 18px; letter-spacing: -.02em; }
+.m-bf.compact .m-bf-title { font-size: 15.5px; }
+.m-bf-count { font-size: 13px; font-weight: 500; color: var(--bf); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-bf-bar { height: 3px; border-radius: 3px; background: var(--sunk, var(--line, #2f2d2a)); overflow: hidden; }
+.m-bf-bar i { display: block; height: 100%; border-radius: 3px; background: var(--bf); transition: width .8s cubic-bezier(.2,.7,.2,1); }
+.m-bf-sub { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--soft, var(--muted, #a19e97)); }
+.m-bf.quiet, .m-bf.done { display: flex; align-items: center; gap: 10px; padding: 11px 16px; }
+.m-bf-line { margin: 0; font-size: 13px; line-height: 1.45; color: var(--soft, var(--muted, #a19e97)); }
+.m-bf.done .m-bf-line b { color: var(--ink, var(--fg, #efede8)); font-weight: 600; }
+.m-bf-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #FF6A1A; display: inline-block; }
+.m-bf-dot.pulse { animation: m-bf-pulse 1.6s ease-in-out infinite; }
+.m-bf-note { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: var(--soft, var(--muted, #a19e97)); background: color-mix(in srgb, #FF6A1A 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FF6A1A 22%, transparent); }
+.m-bf-note b { color: var(--ink, var(--fg, #efede8)); font-weight: 600; }
+.m-est-tag { display: inline-block; font-size: 11px; font-weight: 500; line-height: 1.5; padding: 0 8px; border-radius: 999px; color: var(--soft, var(--muted, #a19e97)); background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, #FF6A1A 14%, transparent) 4px 6px), var(--sunk, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FF6A1A 35%, transparent); white-space: nowrap; cursor: help; vertical-align: middle; }
+.m-est-tag.sm { font-size: 10px; padding: 0 6px; }
+.m-est-mark { display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 2px; background: repeating-linear-gradient(135deg, #FF6A1A 0 2px, transparent 2px 4px); vertical-align: middle; }
+@keyframes m-bf-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes m-bf-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .m-bf, .m-bf-dot.pulse { animation: none; } .m-bf-bar i { transition: none; } }
+/* Week and Month: a day the history import hasn't reached yet */
+.m-wk .bars.loading .main, .hxm-day.loading .stack { background: linear-gradient(90deg, var(--sunk, #2a2825) 0%, color-mix(in srgb, var(--sunk, #2a2825) 55%, var(--line, #3a3835)) 50%, var(--sunk, #2a2825) 100%); background-size: 200% 100%; animation: m-bf-shimmer 1.4s linear infinite; }
+@keyframes m-bf-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .m-wk .bars.loading .main, .hxm-day.loading .stack { animation: none; } }
+.m-loading-t { font-size: 12px !important; font-weight: 500; color: var(--soft, var(--muted, #a19e97)) !important; animation: m-bf-pulse 1.6s ease-in-out infinite; }

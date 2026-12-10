@@ -1,0 +1,127 @@
+/* "Your projects": project cards from what was on this Mac, in the onboarding's look (.m-fun). */
+
+.pj { display: grid; gap: 18px; }
+.pj-muted { color: var(--muted); }
+.pj .sr, .pj-merge .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- questions about unnamed accounts ---------- */
+.pj-asks { padding: 6px 18px; box-shadow: var(--shadow-card); }
+.pj-ask { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 12px 0; animation: m-fun-up .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms + 150ms); }
+.pj-ask + .pj-ask { border-top: 1px dashed var(--line); }
+.pj-ask-q { font-size: 15px; line-height: 1.35; min-width: 0; }
+.pj-ask-q b { font-weight: 600; }
+.pj-ask-guess { background: none; color: inherit; font-weight: 600; padding: 0; box-shadow: inset 0 -0.42em 0 var(--hl); border-radius: 2px; }
+.pj-ask-why { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--mono, ui-monospace, monospace); }
+.pj-ask-act { display: inline-flex; align-items: center; gap: 12px; padding-top: 1px; }
+.pj-ask-line { font-size: 15px; line-height: 1.4; }
+.pj-clues { margin: 8px 0 2px; }
+.pj-folder { background: #5aa9f0 !important; color: #fff; box-shadow: none !important; }
+.pj-mark.is-logo { object-fit: cover; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.pj-yes { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--live); background: color-mix(in srgb, var(--live) 12%, transparent); border-radius: 999px; padding: 4px 11px; }
+.pj-ask-sel, .pj-merge select { font: inherit; font-size: 13px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 28px 5px 12px; appearance: none; -webkit-appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 11px center; }
+.pj-quiet { margin: 0; padding: 10px 0 12px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+
+/* ---------- cards ---------- */
+.pj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.pj-card { position: relative; display: flex; flex-direction: column; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px 16px 12px; box-shadow: var(--shadow-card); text-align: left; color: var(--fg);
+  animation: m-fun-pop .55s var(--spring) both; animation-delay: calc(var(--i, 0) * 60ms + 120ms); transition: opacity .25s, transform .25s var(--spring), box-shadow .25s; }
+.pj-card:hover { box-shadow: var(--shadow-big); }
+.pj-card.is-tossed { opacity: .55; box-shadow: none; background: transparent; border-style: dashed; }
+.pj-card.is-tossed .pj-name-b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.pj-card.is-merged { flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px; font-size: 13px; color: var(--muted); background: transparent; border-style: dashed; box-shadow: none; }
+.pj-card.is-merged b { color: var(--fg); font-weight: 600; }
+.pj-card.is-merged .pj-link { margin-left: auto; }
+
+.pj-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.pj-mark { display: inline-grid; place-items: center; flex: none; border-radius: 30%; color: #fff; font-family: var(--display); font-weight: 600; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .12); }
+.pj-name { min-width: 0; display: grid; }
+.pj .pj-name-b { all: unset; cursor: text; display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -.02em; line-height: 1.15; max-width: 100%; min-width: 0; overflow: hidden; }
+.pj-name-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pj-name-b svg { opacity: 0; color: var(--faint); transition: opacity .15s; flex: none; }
+.pj-name-b:hover svg, .pj-name-b:focus-visible svg { opacity: 1; }
+.pj-name-b:focus-visible { outline: 2px solid var(--work); outline-offset: 2px; border-radius: 4px; }
+.pj-name-in { font-family: var(--display); font-weight: 600; font-size: 19px; letter-spacing: -.02em; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; width: 100%; box-sizing: border-box; outline: none; }
+.pj-name-in:focus { border-color: var(--work); box-shadow: 0 0 0 3px color-mix(in srgb, var(--work) 22%, transparent); }
+.pj-sub { font-size: 12px; color: var(--muted); }
+
+.pj-kind { display: inline-flex; background: var(--sunk); border-radius: 999px; padding: 3px; gap: 2px; }
+.pj-kind button { all: unset; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--muted); padding: 3px 9px; border-radius: 999px; transition: background .2s, color .2s, box-shadow .2s; }
+.pj-kind button[aria-checked="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.pj-kind button[aria-checked="true"]:last-child { color: var(--work); }
+.pj-kind button:focus-visible { outline: 2px solid var(--work); }
+.pj-kind button:disabled { cursor: default; }
+
+.pj-hours { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 12px; }
+.pj-bar { height: 6px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.pj-bar i { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: pj-grow .9s var(--ease) both; animation-delay: .35s; }
+@keyframes pj-grow { from { transform: scaleX(0); } }
+
+.pj-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pj-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px 3px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pj-chip .m-logo-tile { border-radius: 50%; }
+.pj-chip.more { all: unset; cursor: pointer; font-size: 12px; color: var(--muted); padding: 3px 9px; border-radius: 999px; border: 1px dashed var(--line); }
+.pj-chip.more:hover { color: var(--fg); }
+.pj-git { background: #f05032 !important; color: #fff; box-shadow: none !important; }
+
+.pj-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+.pj-merge select { font-size: 12px; padding: 4px 26px 4px 10px; color: var(--muted); width: 84px; padding-left: 9px; padding-right: 22px; background-position: right 8px center; }
+.pj-link { all: unset; cursor: pointer; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--muted); border-radius: 4px; }
+.pj-link:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.pj-link:focus-visible { outline: 2px solid var(--work); outline-offset: 2px; }
+.pj-toss { align-self: start; margin-top: 4px; }
+/* "Not a project": an X, its words in a tooltip on hover (Ayadi, Dec 7). */
+.pj .pj-x { all: unset; position: relative; align-self: start; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+.pj .pj-x:hover { background: color-mix(in srgb, var(--people) 14%, transparent); color: var(--people); }
+.pj .pj-x:focus-visible { outline: 2px solid var(--work); outline-offset: 2px; }
+.pj .pj-x::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); right: -4px; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--fg); background: var(--surface, #222); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transform: translateY(2px); transition: opacity .12s, transform .12s; z-index: 5; }
+.pj .pj-x:hover::after, .pj .pj-x:focus-visible::after { opacity: 1; transform: none; }
+.pj-merge { margin-left: auto; }
+.pj-link.danger:hover { color: var(--people); }
+
+/* + Add a project */
+.pj-add { cursor: pointer; align-items: center; justify-content: center; gap: 4px; min-height: 150px; background: transparent; border: 1.5px dashed var(--line); box-shadow: none; font: inherit; }
+.pj-add:hover { border-color: var(--faint); background: var(--paper); }
+.pj-add b { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -.01em; }
+.pj-add .pj-muted { font-size: 12px; }
+.pj-plus { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 22px; line-height: 1; margin-bottom: 6px; transition: transform .3s var(--spring); }
+.pj-add:hover .pj-plus { transform: rotate(90deg) scale(1.06); }
+.pj-add.is-open { cursor: default; justify-content: flex-start; align-items: stretch; min-height: 0; border-style: solid; background: var(--paper); }
+
+.pj-empty { margin: 0; color: var(--muted); font-size: 14px; }
+.pj-foot-note { margin: 0; font-size: 13px; color: var(--muted); }
+.pj-foot-note b { color: var(--fg); font-weight: 600; }
+
+/* ---------- scanning ---------- */
+.pj-scan { display: grid; justify-items: center; gap: 8px; padding: 64px 0 40px; text-align: center; }
+.pj-scan b { font-family: var(--display); font-weight: 600; font-size: 22px; letter-spacing: -.02em; margin-top: 14px; }
+.pj-scan > span { color: var(--muted); font-size: 14px; }
+.pj-scan-logos { display: flex; gap: 14px; }
+.pj-scan-logos > span { display: inline-flex; animation: pj-hop 1.8s var(--ease) infinite; animation-delay: calc(var(--i) * 150ms); }
+.pj-scan-logos .m-logo-tile { box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(0, 0, 0, .06); border-radius: 28%; }
+@keyframes pj-hop { 0%, 60%, 100% { transform: translateY(0); } 25% { transform: translateY(-12px) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pj-scan-logos > span, .pj-card, .pj-ask, .pj-bar i { animation: none; }
+}
+
+/* ---------- Settings: the same step in a sheet ---------- */
+.pj-sheet { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); }
+.pj-sheet-body { flex: 1; overflow: auto; padding: 28px 32px 24px; }
+.pj-sheet-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); }
+.pj-sheet-foot .m-err { margin-right: auto; }
+
+/* Settings > Projects: Personal or Client, per project. */
+.set-kind { display: inline-flex; background: var(--s-sel, rgba(0, 0, 0, .07)); border-radius: 7px; padding: 2px; gap: 2px; margin-right: 8px; }
+.set-kind button { all: unset; cursor: pointer; font-size: 12px; padding: 2px 9px; border-radius: 5px; color: inherit; opacity: .7; }
+.set-kind button[aria-checked="true"] { background: var(--s-box, #fff); opacity: 1; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+.set-kind button:focus-visible { outline: 2px solid var(--accent, #0a84ff); }
+
+/* Clues for an unnamed account: one line, opens to every chip and the numbers in words. */
+.pj .pj-clue-toggle { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--muted); border-radius: 4px; }
+.pj .pj-clue-toggle:hover { color: var(--fg); }
+.pj-clue-toggle:focus-visible { outline: 2px solid var(--work); outline-offset: 2px; }
+.pj-clue-toggle svg { transition: transform .2s var(--ease); }
+.pj-clue-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.pj-clue-open { margin-top: 8px; display: grid; gap: 8px; animation: m-fun-up .3s var(--ease) both; }
+.pj-ask-detail { margin: 0; font-size: 13px; color: var(--muted); }

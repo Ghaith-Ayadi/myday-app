@@ -1,0 +1,9 @@
+{
+  "productName": "MyDay",
+  "mainBinaryName": "myday",
+  "bundle": {
+    "externalBin": [
+      "binaries/myday-ocr"
+    ]
+  }
+}

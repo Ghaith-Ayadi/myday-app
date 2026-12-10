@@ -1,0 +1,10 @@
+{
+  "points": [
+    {
+      "kind": "better",
+      "short": "Switches, roughly",
+      "title": "Usage numbers include how often you switch, roughly",
+      "body": "If you share usage numbers, the daily summary now says roughly how often you switched apps and browser tabs on this computer: none, under 10, tens, hundreds, or a thousand or more. Never which apps or sites, never the exact count. Settings › Privacy shows exactly what's sent."
+    }
+  ]
+}

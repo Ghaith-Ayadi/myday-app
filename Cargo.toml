@@ -1,0 +1,21 @@
+# One workspace for the app and its crates: one Cargo.lock and one build folder for all of them.
+[workspace]
+resolver = "2"
+members = ["src-tauri", "crates/myday-core", "crates/tauri-plugin-phone"]
+# What `cargo test` at the root runs. The phone plugin only builds for iOS.
+default-members = ["src-tauri", "crates/myday-core"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "unwind"
+strip = true
+
+# Development and test builds: enough to say which line a crash came from, and no more. Full
+# debug information for 600 crates is most of what made a build folder grow to 8 GB.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

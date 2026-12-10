@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-10",
+  "points": [
+    {
+      "kind": "new",
+      "short": "A calmer home",
+      "title": "A calmer, darker home",
+      "body": "Home is dark by default now and lighter on its feet: one row of big numbers, your day as one band (hover it for the time), and Projects, Apps, Sites and Devices side by side under it. The journal list and the summary sentence are gone. The top bar is simpler too: your day on the left, To check, Calendar and Settings on the right, and Devices in the bar."
+    },
+    {
+      "kind": "better",
+      "short": "Claude projects, learned once",
+      "title": "Quick check learns your Claude projects",
+      "body": "When a Claude project isn't tied to any of your projects yet, Quick check names it on the card (\"Which project is Claude project Website?\") and offers it as a new project too. The \"Make this a rule\" switch is now on these cards, on for a Claude project, so one answer places all of its time from then on. Site and folder cards get the switch as well."
+    },
+    {
+      "kind": "fixed",
+      "short": "Side panel opens faster",
+      "title": "The side panel opens without the wait",
+      "body": "Opening a category, app, site or project no longer pauses to load: the list shows right away."
+    },
+    {
+      "kind": "fixed",
+      "short": "Earlier days on iPhone",
+      "title": "Going back a day on iPhone no longer blacks out the app",
+      "body": "Swiping to an earlier day could turn the iPhone app black when the day beside it had been saved by an older version on your Mac. Those days now show, a day that still can't be drawn says so instead of taking the app down, and a page iOS has to close is brought back on its own."
+    },
+    {
+      "kind": "fixed",
+      "short": "Updates after sleep",
+      "title": "Updates arrive soon after your Mac wakes",
+      "body": "MyDay checks for a new version every 6 hours, but a Mac that slept through those hours could wait most of a day. It now checks within minutes of waking when the 6 hours have passed."
+    },
+    {
+      "kind": "fixed",
+      "short": "Less battery with iPhone",
+      "title": "MyDay works less hard when your iPhone is paired",
+      "body": "The Mac rebuilt two weeks of days for your iPhone every minute, even when nothing had changed, which could keep a core busy. Older days are now shared every 30 minutes, today and yesterday every 5, and right away after you change something."
+    }
+  ]
+}

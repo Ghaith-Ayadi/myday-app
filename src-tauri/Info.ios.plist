@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSHealthShareUsageDescription</key>
+  <string>MyDay reads your sleep, workouts, steps and mindful minutes to show where your day went. It never writes to Health, and nothing leaves your devices except to your own Mac, encrypted.</string>
+  <key>NSHealthUpdateUsageDescription</key>
+  <string>MyDay only reads from Health and never saves anything to it.</string>
+  <key>NSMotionUsageDescription</key>
+  <string>MyDay sees when you were moving, so it can tell when you went to bed and got up. It never sees where, and nothing leaves your devices except to your own Mac, encrypted.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>MyDay notes the places you spend time (home, work, the gym) so your day has its places. Coordinates stay on this iPhone, and no one is asked what the places are.</string>
+  <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+  <string>MyDay uses low-power visit detection, not GPS tracking, to note the places you spend time. Coordinates stay on this iPhone, and no one is asked what the places are.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>MyDay uses the camera only to scan the pairing code your Mac shows.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>MyDay syncs directly with your Mac over Wi-Fi, encrypted, with no server in between.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_myday._tcp</string>
+  </array>
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>location</string>
+    <string>fetch</string>
+  </array>
+  <key>BGTaskSchedulerPermittedIdentifiers</key>
+  <array>
+    <string>com.pedanticdesign.myday.sync</string>
+  </array>
+  <key>LSApplicationQueriesSchemes</key>
+  <array>
+    <string>instagram-stories</string>
+  </array>
+  <key>NSPhotoLibraryAddUsageDescription</key>
+  <string>MyDay saves the story images you choose to share to your photos.</string>
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
+</dict>
+</plist>

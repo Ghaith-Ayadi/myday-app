@@ -1,0 +1,19 @@
+name: Idea
+description: Something MyDay should do, or do differently
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What's hard or missing today? A real moment from your day helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+  - type: textarea
+    id: else
+    attributes:
+      label: Other ways you've tried or seen

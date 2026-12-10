@@ -1,0 +1,285 @@
+/* The menu bar glance in the Journal style. Scoped to .stage.gj so the legacy popover is untouched.
+   The --p-* tokens are remapped too, so the Apps and Week tabs and the side panel take the same
+   warm paper. Max font weight 600. */
+
+.stage.gj {
+  --paper: #fffdf8; --ink: #1b1c1d; --soft: #66686c; --faint: #a3a5a8; --line: #e8e6e0; --bg: #f5f3ee; --sunk: #edeae3;
+  --work: #3d7be0; --play: #f2a531; --sleep: #9b5cc4; --move: #4fb286; --people: #ef6f5e; --other: #a7a29a; --untracked: #d9d5cc;
+  --brand: #ff6a1a;
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --spring: cubic-bezier(.22, 1.3, .36, 1);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  /* the legacy popover tokens, on the same palette */
+  --p-bg: var(--bg); --p-solid: var(--paper); --p-fg: var(--ink); --p-2: var(--soft); --p-3: var(--faint);
+  --p-line: var(--line); --p-hover: color-mix(in srgb, var(--ink) 4%, transparent); --p-sel: var(--sunk);
+  --p-bar: color-mix(in srgb, var(--ink) 22%, var(--sunk)); --p-bar-empty: var(--sunk); --p-bar-hi: var(--ink);
+  --p-track: var(--sunk); --p-tile: var(--sunk); --p-kbd: var(--sunk); --live: var(--brand);
+  --shadow: 0 0 0 .5px rgba(30, 25, 10, .16), 0 18px 40px -12px rgba(30, 25, 10, .3);
+}
+@media (prefers-color-scheme: dark) {
+  .stage.gj {
+    --paper: #1e1d1b; --ink: #efede8; --soft: #a19e97; --faint: #6f6c66; --line: #2f2d2a; --bg: #161513; --sunk: #232220;
+    --work: #6f9cf0; --play: #f5b24f; --sleep: #c28ce8; --move: #5fcf9c; --people: #f58a7b; --other: #8b8780; --untracked: #34322e;
+    --shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 20px 44px -10px rgba(0, 0, 0, .8);
+  }
+}
+body:has(.stage.gj.preview) { background: #e9e6df; }
+@media (prefers-color-scheme: dark) { body:has(.stage.gj.preview) { background: #0e0d0c; } }
+.stage.gj .pop { border-radius: 16px; }
+.stage.gj .flyout { border-radius: 14px; background: var(--paper); }
+.stage.gj .foot { background: transparent; border-top: 1px solid var(--line); padding: 8px 10px; }
+
+/* the bottom bar: Today / Apps / Week as the Journal's pill, Settings as its gear */
+.gj-seg { display: inline-flex; background: var(--sunk); border-radius: 999px; padding: 3px; }
+.gj-seg button { padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--soft); transition: color .2s, background .2s; }
+.gj-seg button:hover { color: var(--ink); }
+.gj-seg button.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+.gj-gear { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); transition: transform .3s var(--spring), color .2s; }
+.gj-gear:hover { color: var(--ink); transform: rotate(-12deg); }
+
+/* the card */
+.gj-card { flex: 1; min-height: 0; display: flex; flex-direction: column; color: var(--ink); }
+.gj-card button { cursor: default; }
+.gj-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 0; }
+.gj-brand { display: inline-flex; align-items: center; gap: 7px; font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
+.gj-head-r { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+/* the logo opens the Day window */
+.gj-brand { padding: 3px 7px 3px 3px; margin: -3px -7px -3px -3px; border-radius: 999px; transition: background .15s; }
+.gj-brand:hover { background: var(--sunk); }
+.gj-brand:active { transform: translateY(1px); }
+
+/* Pause, with how long in a menu */
+.gj-pause { position: relative; }
+.gj-pause-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 3px 8px 3px 10px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; transition: transform .2s var(--spring), background .15s; }
+.gj-pause-btn:hover { transform: translateY(-1px); }
+.gj-pause-btn svg { opacity: .55; transition: transform .15s; }
+.gj-pause-btn.open svg { transform: rotate(180deg); }
+.gj-pause-btn.on { background: color-mix(in srgb, var(--brand) 12%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, var(--line)); }
+.gj-pause-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 190px; display: grid; padding: 5px; border-radius: 12px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px -8px rgba(40, 28, 16, .28); animation: gj-in .14s ease-out; }
+.gj-pause-menu button { text-align: left; font-size: 12.5px; padding: 6px 9px; border-radius: 7px; }
+.gj-pause-menu button:hover { background: var(--sunk); }
+.gj-pause-menu .resume { font-weight: 600; }
+.gj-pause-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.gj-pause-note { margin: 3px 9px 3px; font-size: 11.5px; color: var(--soft); }
+
+/* whether MyDay is tracking: a dot by "Right now", the words in its tooltip */
+.gj-label { display: inline-flex; align-items: center; gap: 6px; }
+.gj-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+.gj-dot.on { background: var(--brand); animation: gj-blink 2s ease-in-out infinite; }
+.gj-dot.paused { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+@keyframes gj-blink { 0%, 100% { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); } 50% { opacity: .35; box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .gj-dot.on { animation: none; } }
+@keyframes gj-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 8%, transparent); } }
+.gj-ask { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; transition: transform .2s var(--spring); }
+.gj-ask:hover { transform: translateY(-1px); }
+.gj-ask i { width: 6px; height: 6px; border-radius: 50%; background: var(--play); }
+
+.gj-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px 8px; display: flex; flex-direction: column; gap: 10px; }
+.gj-scroll::-webkit-scrollbar { width: 0; }
+.gj-scroll > * { flex-shrink: 0; }
+
+.gj-h1 { font-family: var(--display); font-weight: 600; font-size: 20px; line-height: 1.08; letter-spacing: -.03em; margin: 0; text-wrap: balance; }
+.gj-h1 mark { background: none; color: inherit; position: relative; white-space: nowrap; z-index: 0; }
+.gj-h1 mark::before { content: ""; position: absolute; left: -.06em; right: -.08em; bottom: .04em; height: .38em; z-index: -1; border-radius: .12em .3em .18em .26em; background: color-mix(in srgb, var(--mk) 28%, transparent); transform: skew(-8deg) rotate(-1deg); transform-origin: left; }
+@keyframes gj-swipe { from { transform: skew(-8deg) rotate(-1deg) scaleX(0); } }
+@keyframes gj-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* the block you are in */
+.gj-block { position: relative; background: var(--paper); border-radius: 14px; padding: 10px 12px 10px 15px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; display: grid; gap: 4px; }
+.gj-block::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+.gj-block-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gj-label { font-size: 11.5px; font-weight: 500; color: var(--soft); }
+.gj-len { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gj-block-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.gj-block-title b { font-family: var(--display); font-weight: 500; font-size: 15px; letter-spacing: -.015em; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gj-block-title .m-pmark { border-radius: 5px; flex: none; }
+.gj-block-meta { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--faint); min-width: 0; }
+.gj-block-meta .apps { display: inline-flex; gap: 2px; flex: none; }
+.gj-block-meta .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gj-fix { display: flex; align-items: center; gap: 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); min-height: 34px; }
+.gj-fix .q { font-size: 12px; color: var(--soft); margin-right: auto; }
+.gj-fix button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 9px; border-radius: 999px; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); transition: background .2s, color .2s, transform .2s var(--spring); }
+.gj-fix button:hover:not(:disabled) { color: var(--ink); transform: translateY(-1px); }
+.gj-fix button i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.gj-fix button.on { color: var(--ink); background: color-mix(in srgb, var(--c) 16%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, var(--line)); }
+.gj-fix .gj-cat { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink); }
+.gj-fix .gj-cat i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.gj-fix .gj-unsure { font-size: 11px; color: var(--soft); }
+.gj-fix .gj-change { margin-left: auto; border-radius: 6px; box-shadow: none; padding: 3px 6px; font-size: 11.5px; color: var(--soft); }
+.gj-fix .gj-change:hover { color: var(--ink); transform: none; }
+.gj-fix > * { animation: gj-in .18s ease-out; }
+@keyframes gj-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gj-fix > *, .gj-fix button { animation: none; transition: none; } }
+.gj-done { font-size: 12px; color: var(--ink); }
+.gj-done::before { content: "✓"; color: var(--brand); margin-right: 6px; }
+
+/* the day, smoothed */
+.gj-band { }
+.gj-band .track { position: relative; height: 22px; border-radius: 8px; overflow: hidden; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--ink) 4%, transparent) 5px 6px), var(--sunk); }
+.gj-band .run { position: absolute; top: 0; bottom: 0; background: var(--c); border-right: 1.5px solid var(--bg); }
+.gj-band .run.untracked { background: transparent; }
+.gj-band .now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+.gj-band .hours { position: relative; height: 14px; margin-top: 4px; font-size: 10.5px; color: var(--faint); }
+.gj-band .hours span { position: absolute; transform: translateX(-50%); }
+.gj-band .hours span:first-child { transform: none; }
+@keyframes gj-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* six small tiles */
+.gj-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gj-tile { display: grid; gap: 1px; text-align: left; padding: 6px 9px 7px; border-radius: 12px; background: color-mix(in srgb, var(--c) 7%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 12%, var(--line)); transition: transform .25s var(--spring), box-shadow .2s; }
+.gj-tile:hover, .gj-tile.open { transform: translateY(-1px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, var(--line)); }
+.gj-tile .lbl { font-size: 11.5px; color: var(--soft); display: inline-flex; align-items: center; gap: 5px; }
+.gj-tile .lbl::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.gj-tile .val { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gj-tile.zero { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.gj-tile.zero .val { color: var(--faint); }
+@keyframes gj-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+
+/* projects */
+.gj-projects { display: grid; gap: 1px; }
+.gj-projects h2 { font-family: var(--display); font-weight: 600; font-size: 14px; letter-spacing: -.015em; margin: 0 0 3px; }
+.gj-proj { display: grid; grid-template-columns: 18px minmax(0, 1fr) 54px auto; align-items: center; gap: 9px; padding: 4px 6px; margin: 0 -6px; border-radius: 8px; font-size: 12.5px; transition: background .15s; }
+.gj-proj:hover, .gj-proj.open { background: var(--sunk); }
+.gj-proj .m-pmark { border-radius: 5px; }
+.gj-proj .n { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gj-proj .bar { height: 4px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.gj-proj:hover .bar, .gj-proj.open .bar { background: var(--paper); }
+.gj-proj .bar i { display: block; height: 100%; border-radius: 4px; background: var(--work); opacity: .7; }
+.gj-proj .v { color: var(--soft); font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+
+.gj-note { margin: 0; font-size: 11.5px; color: var(--faint); }
+
+/* actions */
+.gj-actions { display: flex; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.gj-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 500; padding: 7px 12px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); transition: transform .2s var(--spring); }
+.gj-btn:hover { transform: translateY(-1px); }
+.gj-btn.primary { background: var(--ink); color: var(--bg); box-shadow: none; }
+.gj-btn kbd { font-family: inherit; font-size: 11px; opacity: .55; }
+.gj-quit { margin-left: auto; margin-right: 8px; font-size: 12px; color: var(--faint); }
+.gj-quit:hover { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage.gj *, .stage.gj *::before { animation: none !important; transition: none !important; }
+}
+
+/* the side panel and the Apps and Week tabs, in the Journal's type: no mono, no shouting caps */
+.stage.gj { --f-mono: "Inter", -apple-system, system-ui, sans-serif; }
+.stage.gj .fly-head { padding: 12px 14px 10px; }
+.stage.gj .fly-head b { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: -.015em; }
+.stage.gj .sec-h > span { text-transform: none; letter-spacing: 0; font-size: 11.5px; color: var(--soft); }
+.stage.gj .total { font-family: var(--display); font-weight: 600; letter-spacing: -.04em; }
+.stage.gj .row .t, .stage.gj .fly-head .t { font-variant-numeric: tabular-nums; }
+
+/* inline checking: a stack of check cards in the Right now card's look */
+.gj-stack { display: grid; gap: 8px; }
+.gj-stack-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.gj-stack-links { display: inline-flex; gap: 10px; }
+.gj-stack-links button { font-size: 11.5px; color: var(--soft); }
+.gj-stack-links button:hover { color: var(--ink); }
+.gj-deck { position: relative; padding-bottom: 12px; }
+.gj-behind { position: absolute; left: calc(var(--n) * 7px); right: calc(var(--n) * 7px); bottom: calc(12px - var(--n) * 6px); top: calc(var(--n) * 6px); background: var(--paper); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); opacity: calc(1 - var(--n) * .25); }
+.gj-qcard { position: relative; z-index: 1; animation: gj-rise .22s var(--ease); box-shadow: inset 0 0 0 1px var(--line), 0 6px 14px -8px rgba(30, 25, 10, .25); }
+.gj-ghost { position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none; animation: gj-out .24s var(--ease) forwards; }
+.gj-ghost.wrong { --dx: -40px; }
+.gj-ghost.right { --dx: 40px; }
+.gj-ghost.skip { --dx: 0px; }
+@keyframes gj-out { to { opacity: 0; transform: translateX(var(--dx)) rotate(calc(var(--dx) / 20)); } }
+.gj-qcard .gj-len { display: inline-flex; align-items: center; gap: 6px; }
+.gj-expand { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; color: var(--soft); }
+.gj-expand:hover, .gj-expand[aria-pressed="true"] { color: var(--ink); background: var(--sunk); }
+.gj-guess { flex-wrap: wrap; row-gap: 6px; }
+.gj-ans { margin-left: auto; display: inline-flex; gap: 4px; }
+.gj-ans .good { background: var(--ink); color: var(--bg); box-shadow: none; }
+.gj-ans button:disabled { opacity: .4; }
+.gj-pick { display: grid; gap: 5px; margin-top: 2px; animation: gj-in .18s ease-out; }
+.gj-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.gj-chips button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 9px; border-radius: 999px; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); transition: background .2s, color .2s; }
+.gj-chips button:hover:not(:disabled) { color: var(--ink); }
+.gj-chips button i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.gj-chips button.on { color: var(--ink); background: color-mix(in srgb, var(--c) 16%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, var(--line)); }
+.gj-chips button:disabled { opacity: .4; }
+.gj-chips .gj-save { margin-left: auto; background: var(--ink); color: var(--bg); box-shadow: none; }
+.gj-chips kbd, .gj-ans kbd { font-family: inherit; font-size: 10px; opacity: .5; }
+.gj-minor { margin-top: 2px; }
+.gj-minor button { box-shadow: none; padding: 2px 6px; font-size: 11.5px; }
+.gj-minor button:hover { background: var(--sunk); }
+.gj-keys { margin: 0; font-size: 11px; color: var(--faint); text-align: center; }
+.gj-err { margin: 0; font-size: 11.5px; color: var(--people); }
+.gj-allset { animation: gj-rise .22s var(--ease); }
+.gj-shot { position: relative; border-radius: 8px; overflow: hidden; background: var(--sunk); aspect-ratio: 16 / 9; }
+.gj-shot.loading { animation: gj-breathe 1.6s ease-in-out infinite; }
+.gj-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gj-shot .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--paper) 88%, transparent); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.gj-shot .prev { left: 6px; }
+.gj-shot .next { right: 6px; }
+
+/* What's new: the Right now card's look, laid on top of it (src/whatsnew/WhatsNewCard.tsx) */
+.gj-wn-deck { position: relative; }
+.gj-wn-deck > .gj-behind { --n: 1; left: 9px; right: 9px; top: 12px; bottom: 0; opacity: 1; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line), 0 4px 10px -6px rgba(30, 25, 10, .25); }
+.gj-wn-deck > .gj-behind::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+.gj-wn { --c: var(--brand); position: relative; z-index: 1; cursor: default; animation: gj-rise .26s var(--ease); box-shadow: inset 0 0 0 1px var(--line), 0 8px 18px -10px rgba(30, 25, 10, .3); transition: transform .2s var(--spring), box-shadow .2s; }
+.gj-wn:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, var(--line)), 0 10px 22px -10px rgba(30, 25, 10, .35); }
+.gj-wn:focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 60%, transparent); outline-offset: 2px; }
+.gj-wn.leaving { animation: gj-out .24s var(--ease) forwards; --dx: 40px; pointer-events: none; }
+.gj-wn-dismiss { font-size: 11.5px; color: var(--soft); padding: 1px 6px; margin: -1px -6px -1px 0; border-radius: 6px; transition: background .15s, color .15s; }
+.gj-wn-dismiss:hover { color: var(--ink); background: var(--sunk); }
+.gj-wn .gj-block-title .m-mark { flex: none; }
+.gj-wn-text { margin: 1px 0 0; font-size: 12px; line-height: 1.45; color: var(--soft); text-wrap: pretty; }
+.gj-wn-go { white-space: nowrap; transition: color .15s; }
+.gj-wn:hover .gj-wn-go { color: var(--ink); }
+.gj-wn-go::after { content: "→"; margin-left: 4px; color: var(--brand); display: inline-block; transition: transform .2s var(--spring); }
+.gj-wn:hover .gj-wn-go::after { transform: translateX(2px); }
+.gj-wn-deck { padding-bottom: 9px; }
+.gj-wn-over { position: relative; }
+.gj-wn-over > .gj-wn { position: absolute; left: 0; right: 0; top: 0; z-index: 2; }
+
+/* Missing permissions (PermsCard): above Right now, in the brand colour, with an Allow per permission. */
+.gj-perms { --c: var(--brand); animation: gj-rise .26s var(--ease); }
+.gj-perms.leaving { animation: gj-out .24s var(--ease) forwards; --dx: 40px; pointer-events: none; }
+.gj-perms-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex: none; }
+.gj-perms .gj-block-title b { white-space: normal; }
+.gj-perms-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.gj-perms-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink); }
+.gj-perms-list li > span { display: grid; min-width: 0; }
+.gj-perms-list small { font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gj-perms-list button { flex: none; font-size: 12px; font-weight: 500; padding: 3px 11px; border-radius: 999px; color: #fff; background: var(--brand); transition: transform .2s var(--spring), filter .15s; }
+.gj-perms-list button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.gj-perms-help { margin: 6px 0 0; padding-top: 7px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.4; color: var(--soft); }
+.gj-perms-help b { color: var(--ink); font-weight: 600; }
+.gj-perms-more { font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+
+/* Apps and Week in the Journal style (GlanceRange.tsx): the same header row, band, tiles and rows as Today */
+.gj-when { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+.gj-when b { font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
+.gj-when span { font-size: 12.5px; color: var(--faint); white-space: nowrap; }
+.gj-nav { display: inline-flex; gap: 4px; }
+.gj-nav button { width: 26px; height: 24px; border-radius: 999px; font-size: 12px; color: var(--soft); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); transition: transform .2s var(--spring), color .15s; }
+.gj-nav button:hover:not(:disabled) { color: var(--ink); transform: translateY(-1px); }
+.gj-nav button:disabled { opacity: .35; }
+.gj-sum { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; color: var(--soft); margin-top: -4px; }
+.gj-sum b { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: -.02em; color: var(--ink); }
+.gj-sum span { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; }
+.gj-h2 { display: flex; align-items: baseline; justify-content: space-between; }
+.gj-all { font-family: Inter, system-ui, sans-serif; font-size: 11.5px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+.gj-all:hover { color: var(--ink); }
+.gj-proj .m-ico, .gj-proj .m-applogo { border-radius: 5px; }
+.gj-site { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--soft); background: var(--sunk); }
+.gj-weekcols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 118px; }
+.gj-weekcols .col { display: grid; grid-template-rows: 14px 1fr 14px; gap: 3px; justify-items: center; min-width: 0; }
+.gj-weekcols .v { font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gj-weekcols .stack { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 7px; overflow: hidden; background: var(--sunk); }
+.gj-weekcols .stack i { display: block; background: var(--c); border-top: 1.5px solid var(--bg); }
+.gj-weekcols .stack i:first-child { border-top: 0; }
+.gj-weekcols .d { font-size: 10.5px; color: var(--faint); }
+.gj-weekcols .today .d { color: var(--ink); font-weight: 600; }
+.gj-weekcols .today .stack { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.gj-weekcols .future .stack { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--ink) 4%, transparent) 5px 6px), var(--sunk); }
+
+/* The side panel's rows run to the right edge: no empty columns for the chevron and the ⋯ button,
+   one width for every time so the bars line up, and ⋯ shown over the right end only on hover. */
+.stage.gj .flyout .row { position: relative; grid-template-columns: 20px minmax(0, 1fr) auto; }
+.stage.gj .flyout .row.notile { grid-template-columns: minmax(0, 1fr) auto; }
+.stage.gj .flyout .row > span:empty { display: none; }
+.stage.gj .flyout .row .t { min-width: 82px; justify-content: flex-end; transition: padding .15s; }
+.stage.gj .flyout .row .dots { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+.stage.gj .flyout .row:hover .t, .stage.gj .flyout .row.open .t { padding-right: 18px; }

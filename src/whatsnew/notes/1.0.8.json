@@ -1,0 +1,145 @@
+{
+  "date": "2026-11-30",
+  "image": "menu-bar-checks.jpg",
+  "image_alt": "The menu bar popover with a stack of check cards",
+  "points": [
+    {
+      "kind": "new",
+      "short": "Find your projects",
+      "title": "MyDay spots your clients and projects",
+      "body": "It reads the last 4 weeks of names on this Mac (Chrome profiles, Slack and Notion workspaces, your repos) and suggests your projects. Keep, rename, merge or toss. Never what's inside.",
+      "cta": {
+        "label": "Find my projects",
+        "action": "find-projects"
+      }
+    },
+    {
+      "kind": "new",
+      "short": "Import last 4 weeks",
+      "title": "Your last 4 weeks, filled in",
+      "body": "Start with a month of history instead of a blank page. It runs on this Mac from app and browser history, names and timestamps only, and marks what it estimated.",
+      "cta": {
+        "label": "Import last 4 weeks",
+        "action": "backfill"
+      }
+    },
+    {
+      "kind": "new",
+      "short": "Ask Claude",
+      "title": "Ask Claude about your day",
+      "body": "Plug MyDay into Claude and ask \"where did Tuesday go?\" in plain words. Off until you connect it, and the Mac scrubs every answer first: no window titles, no names, no screen text.",
+      "cta": {
+        "label": "Connect Claude",
+        "action": "connect-mcp"
+      }
+    },
+    {
+      "kind": "new",
+      "short": "Settings on one page",
+      "title": "Every setting, on one page",
+      "body": "Settings now lives in the main window: one scroll with a search box, from your level and your iPhone to Claude and privacy. Claude Desktop connects in one click, and you can see when the iPhone last sent your sleep and workouts."
+    },
+    {
+      "kind": "fixed",
+      "short": "Same numbers everywhere",
+      "title": "Every tab shows the same numbers",
+      "body": "The menu bar's Apps and Week tabs now count your day exactly like Today, the Day window and the iPhone, so Work, Play and each project match wherever you look."
+    },
+    {
+      "kind": "new",
+      "short": "Private windows stay private",
+      "title": "Private windows only count as time",
+      "body": "Incognito and private windows in Safari, Chrome, Arc, Firefox and the rest are now time only: no title, address, screenshot or screen text. Settings › Privacy can remove screenshots taken of them before."
+    },
+    {
+      "kind": "new",
+      "short": "A livelier pull to sync",
+      "title": "Pull down on iPhone to watch your day sort itself",
+      "body": "The iPhone header now says how far your day is sorted. Pull down and each device checks in, the new minutes hop to Work, People or Play and land in your day. Today opens on your 24 hours, and the day picker gives way to the MyDay mark."
+    },
+    {
+      "kind": "new",
+      "short": "Menu bar checking",
+      "title": "Check your day right from the menu bar",
+      "body": "When MyDay is unsure about a block, the popover says how many and lets you sort them in place: a small stack of cards, Right or Wrong, with the same keys as Quick check. No window to open."
+    },
+    {
+      "kind": "new",
+      "short": "Real icons",
+      "title": "Real icons for sites, projects and TV apps",
+      "body": "Sites and projects show their real logo, then the site's own icon, then a clean monogram. TV apps get their logo with a small TV badge and join the Play tile."
+    },
+    {
+      "kind": "better",
+      "short": "Smarter AI chat titles",
+      "title": "AI chats follow what you were doing",
+      "body": "Asking an AI about a trip, a recipe or your taxes now counts as the trip, the recipe or the taxes. The block is named after the main activity, not after the chat app."
+    },
+    {
+      "kind": "better",
+      "short": "Lighter on your Mac",
+      "title": "No more AI model running in the background",
+      "body": "MyDay no longer keeps a local AI model on your Mac. Your rules, your fixes and Quick check do the sorting, which saves memory and battery."
+    },
+    {
+      "kind": "better",
+      "short": "629 more work apps",
+      "title": "629 more work apps, known from day one",
+      "body": "Common tools for developers, designers and knowledge workers count as Work out of the box. Apps that could be anything aren't forced, and your own rules still win."
+    },
+    {
+      "kind": "better",
+      "short": "Web chats count as People",
+      "title": "Web chats count as People",
+      "body": "Messenger, WhatsApp and Telegram on the web, Discord, Instagram and Facebook messages count as People, just like their desktop apps."
+    },
+    {
+      "kind": "fixed",
+      "short": "TV stays TV",
+      "title": "What you watch on TV stays on TV",
+      "body": "A Mac window open for a few seconds no longer takes over a TV card or changes what it counts as."
+    },
+    {
+      "kind": "fixed",
+      "short": "Notion sorted right",
+      "title": "Notion pages land in the right project",
+      "body": "MyDay now knows which Notion workspace a page lives in, so a client's doc counts for that client even when another workspace is open."
+    },
+    {
+      "kind": "better",
+      "short": "Tidier app lists",
+      "title": "Tidier app lists",
+      "body": "A block's app list groups by site or app instead of showing one line per window title."
+    },
+    {
+      "kind": "better",
+      "short": "Journal newest first",
+      "title": "The Journal reads newest first",
+      "body": "Your day starts at the top with what you just did. The night sits at the bottom, and away time stays under the block it follows."
+    },
+    {
+      "kind": "fixed",
+      "short": "Honest card titles",
+      "title": "Titles only name a project when MyDay is sure",
+      "body": "A weak hint no longer puts a project in a block's title or project. It takes real evidence: a repo, an account, a title or one of your rules."
+    },
+    {
+      "kind": "fixed",
+      "short": "No duplicate rules",
+      "title": "No more duplicate rules",
+      "body": "Saving the same rule twice now keeps one, and copies you already had are merged into the first."
+    },
+    {
+      "kind": "new",
+      "short": "Help improve MyDay",
+      "title": "Help improve MyDay, if you want",
+      "body": "On the Privacy page you can send crash reports and how often MyDay guessed right. Never your hours, names or what you did. Off unless you turn it on."
+    },
+    {
+      "kind": "fixed",
+      "short": "Cleaner screenshot viewer",
+      "title": "A cleaner screenshot viewer",
+      "body": "Screenshots in the check cards get inset arrows, an expand button and a 3/14 counter."
+    }
+  ]
+}
