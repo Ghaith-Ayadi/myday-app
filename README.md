@@ -15,6 +15,7 @@ Like time tracking, but it happens on its own.</p>
 </p>
 
 <p align="center">
+  <img alt="Beta" src="https://img.shields.io/badge/beta-FF6A1A">
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-1f1f1f?logo=apple">
   <img alt="iOS 16+" src="https://img.shields.io/badge/iOS-16%2B-1f1f1f?logo=apple">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-FF6A1A">
@@ -25,7 +26,18 @@ Like time tracking, but it happens on its own.</p>
   <img alt="MyDay's home: a day told as one band, with Work, Play, People, Sleep and projects" src="docs/screenshots/home-dark.png" width="900">
 </p>
 
-How did you spend the last 24 hours? MyDay tells you. You set it up once on your Mac and iPhone, the way you set up Apple Health, and it shows where each minute went. There are no timers to start and nothing to fill in.
+## Where did my day go?
+
+It's like 7:32 PM on a Tuesday and I can't for the life of me figure out where I spent my day!<br>
+A lot of us struggle with this when we're pursuing a project, or even trying to take a day off and relax. You set MyDay up once on your Mac and iPhone, the way you set up Apple Health, and it shows where each minute went. There are no timers to start and nothing to fill in.
+
+## Why MyDay
+
+- ⌛ If you want to get better at something, you track it.
+- 🚶🏼‍♂️ Tracking time should be as effortless as tracking steps.
+- 🧑🏼‍🎓 Focus is a skill that can be learned.
+- 💪🏼 Accountability teaches focus.
+- 🤫 Your time is your most private asset. Keep it off the internet.
 
 ## What it does
 
@@ -38,23 +50,34 @@ When MyDay isn't sure about a block, it asks at the start or end of the day. One
   <img alt="The menu bar glance: today's band and totals" src="docs/screenshots/menu-bar-dark.png" width="25%">
 </p>
 
+## How is it different from the 12 zillion focus/tracking apps
+
+- It tracks your 24h, not just your workday.
+- You set it up and it works on its own, like step counts.
+- It's private, so your data stays on your devices.
+- It shows your last month on day one, so you don't wait weeks to see anything.
+
 ## Get it
 
-Download the Mac app from [trymyday.com](https://trymyday.com) (macOS 13 or later). It updates itself. The iPhone app (iOS 16 or later) is a TestFlight beta on the same page, and you only need it for Health data. MyDay is free during the beta, and building it yourself is free forever. There is no Windows or Android version yet.
+Download the Mac app from [trymyday.com](https://trymyday.com) (macOS 13 or later). The iPhone app (iOS 16 or later) is a TestFlight beta on the same page, and you only need it for Health data. MyDay is free during the beta, and building it yourself is free forever. Windows and Android are coming as soon as I can test them.
 
 The onboarding asks for three permissions.
 
 | Permission | In plain words | Why |
 |---|---|---|
 | Accessibility | See what's on your screen | To name a minute, MyDay needs the app and window in front. [Learn more](https://trymyday.com/privacy#accessibility) |
-| Full Disk Access | Your activity on iPhone and this computer | iPhone app time and past days come from macOS's own records on this Mac. [Learn more](https://trymyday.com/privacy#full-disk-access) |
+| ⚠️ Full Disk Access | Your activity on iPhone and this computer. Reminder: my app is fully local. | iPhone app time and past days come from macOS's own records on this Mac. [Learn more](https://trymyday.com/privacy#full-disk-access) |
 | Apple Health (iPhone) | Sleep, steps, workouts | The night and the gym count too. [Learn more](https://trymyday.com/privacy#permissions) |
+
+### On your iPhone
+
+The iPhone app adds sleep, steps, workouts and the places you stop at. Open [trymyday.com](https://trymyday.com) on your phone, tap the TestFlight link and install it. Then scan the QR code the Mac app shows you, and the two pair. From then on they sync over your own Wi-Fi, never through the internet.
 
 ## Privacy
 
-Privacy is kind of the whole point. Your day lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and we can't see your day. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted after 30 days. Telemetry stays off unless you turn it on, and even then it never sends your numbers, titles or names. The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online.
+Your day is between you and God. It lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and we can't see your day. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted after 30 days (it's kept that long because rules apply retroactively too). Telemetry is optional, though much appreciated, and even then it never sends your numbers, titles or names. The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online, and the whole thing is in [PRIVACY.md](PRIVACY.md).
 
-All the code is here. Point your favorite AI at this repo and ask it what leaves your device. The whole privacy page, permission by permission, is in [PRIVACY.md](PRIVACY.md).
+All the code is here. Read it, or point your favorite AI at this repo and ask.
 
 ## How it works
 
@@ -83,6 +106,16 @@ You need a Mac on macOS 13 or later.
 
 A copy you build doesn't update itself. Run `git pull` and `scripts/install-mac.sh` again.
 
+### Build the iPhone app
+
+iOS makes this the fiddly part. You need the full Xcode from the App Store, signed in with your Apple ID (**Xcode › Settings › Accounts**). Plug in your iPhone and run:
+
+```bash
+scripts/ios-setup.sh
+```
+
+It builds MyDay and installs it on the phone. A free Apple ID works, but Apple expires apps installed that way after 7 days, so you rebuild once a week. A paid Apple Developer account makes it last a year. Then pair the phone with your Mac as above.
+
 ### Develop
 
 ```bash
@@ -92,11 +125,23 @@ cargo test           # the Rust core and app, from the root
 npm test             # UI tests
 ```
 
-MyDay is a Tauri 2 app with a Rust core and a React UI. More in [CONTRIBUTING.md](CONTRIBUTING.md).
+MyDay is a Tauri 2 app with a Rust core and a React UI. The iPhone parts (Health, places, sync) live in `crates/tauri-plugin-phone`. More in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
+- 👨🏼‍💻 If you're an engineer, read the code, and if it keeps our privacy commitments, say so in [Read the code? Tell everyone what you found](https://github.com/Ghaith-Ayadi/myday-app/discussions/1). Note which commit you checked and what you looked at. If it breaks one, open an issue.
+- 📢 If you're enjoying the app, tell the world. Press **Share** in the app's top bar and MyDay draws your day as an image, with categories and times only, on your Mac. It comes with a ready post for X, LinkedIn, Instagram or Reddit. Or tell your local newspaper. Tips are on [trymyday.com/share](https://trymyday.com/share).
+- ⭐ Star the repo 🥹
+
+I'm a product designer who only knows a little JS. I'm making this 100% in Claude and I've never looked at the code. It shows, I know. I had 2 engineers review it for security issues only. So if you find a breach of privacy, please report it and I will (well... Opus will...) fix it immediately.
+
 Bug reports, catalog additions and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and send security problems through [SECURITY.md](SECURITY.md).
+
+## Future
+
+MyDay is a beta. I've been running it with a few of my friends, and I'm trying to figure out if anyone else wants this. Next steps are Windows, Linux and Android. The app will remain free and MIT till thy kingdom come. No funny business. I'm committed to making this free path the default and to taking every step to make it as easy as possible. Mobile app setup is always gonna be tricky with iOS, unfortunately, but I will make guides to help with that too.
+
+Anyone who can't be bothered to spend a few minutes in Claude setting it up can get a full build for a small subscription fee, to be decided later.
 
 ## License
 
