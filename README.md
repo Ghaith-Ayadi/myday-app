@@ -46,8 +46,7 @@ MyDay draws your day as one band, from midnight to now, split into Work, Play, P
 When MyDay isn't sure about a block, it asks at the start or end of the day. One tap turns your answer into a rule. If you use Claude, an optional local MCP server lets it answer "where did my Tuesday go?" from your Mac.
 
 <p align="center">
-  <img alt="Quick check: one unsure block, with Right, Wrong and Skip" src="docs/screenshots/quick-check-dark.png" width="49%">
-  <img alt="The menu bar glance: today's band and totals" src="docs/screenshots/menu-bar-dark.png" width="25%">
+  <img alt="Two Mac desktops: the MyDay window with the whole day, and the menu bar glance with today's band and totals" src="docs/screenshots/desktops.png" width="900">
 </p>
 
 ## How is it different from the 12 zillion focus/tracking apps
@@ -128,6 +127,10 @@ npm test             # UI tests
 MyDay is a Tauri 2 app with a Rust core and a React UI. The iPhone parts (Health, places, sync) live in `crates/tauri-plugin-phone`. More in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
+
+<p align="center">
+  <img alt="Two ways to help: tell everyone what you found in the code on GitHub, or press Share in the app and post your day" src="docs/screenshots/contributing.png" width="900">
+</p>
 
 - 👨🏼‍💻 If you're an engineer, read the code, and if it keeps our privacy commitments, say so in [Read the code? Tell everyone what you found](https://github.com/Ghaith-Ayadi/myday-app/discussions/1). Note which commit you checked and what you looked at. If it breaks one, open an issue.
 - 📢 If you're enjoying the app, tell the world. Press **Share** in the app's top bar and MyDay draws your day as an image, with categories and times only, on your Mac. It comes with a ready post for X, LinkedIn, Instagram or Reddit. Or tell your local newspaper. Tips are on [trymyday.com/share](https://trymyday.com/share).
