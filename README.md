@@ -54,7 +54,7 @@ The onboarding asks for three permissions.
 
 Privacy is kind of the whole point. Your day lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and we can't see your day. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted after 30 days. Telemetry stays off unless you turn it on, and even then it never sends your numbers, titles or names. The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online.
 
-All the code is here. Point your favorite AI at this repo and ask it what leaves your device.
+All the code is here. Point your favorite AI at this repo and ask it what leaves your device. The whole privacy page, permission by permission, is in [PRIVACY.md](PRIVACY.md).
 
 ## How it works
 
