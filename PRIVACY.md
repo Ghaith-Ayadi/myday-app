@@ -1,8 +1,10 @@
 # Your day never leaves your devices.
 
+> Also on the website, easier to read: **[trymyday.com/privacy](https://trymyday.com/privacy)**
+
 We don't see anything at all. All your data remains on your devices. No AI reads your day unless you connect Claude yourself, and your phone syncs with your Mac over your own Wi-Fi, never through the internet. Sync is encrypted, the code is open source, and if you come visit me in Lisbon, I'll buy you a cookie. Satisfied?
 
-_Ghaith Ayadi, who made MyDay. Updated 7 Dec 2026. This is the same text as [trymyday.com/privacy](https://trymyday.com/privacy)._
+_Ghaith Ayadi, who made MyDay. Updated 7 Dec 2026._
 
 ## Don't take our word for it. Verify.
 

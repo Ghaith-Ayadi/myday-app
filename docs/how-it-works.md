@@ -1,5 +1,7 @@
 # How MyDay works
 
+> Also on the website, with pictures: **[trymyday.com/how-it-works](https://trymyday.com/how-it-works.html)**
+
 What MyDay looks at, who gets the final say, and how sure it is. This is the model behind the
 labels and blocks you see in the app. Examples use two made-up clients, **Northwind** and **Fernhill**.
 
