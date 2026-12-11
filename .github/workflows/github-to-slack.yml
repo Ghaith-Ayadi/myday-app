@@ -1,7 +1,8 @@
 # Posts outside activity on this repo (stars, forks, issues, PRs, reviews, discussions, comments,
 # wiki edits) to the maintainer's Slack. The maintainer's own activity is skipped.
 # The event goes to PostHog with the public project key (the same write-only key trymyday.com
-# ships in its page script), and a PostHog destination posts it to Slack. So this workflow needs no secrets and no write access, and it never checks out code.
+# ships in its page script), and a PostHog destination posts it to Slack. So this workflow
+# needs no secrets and no write access, and it never checks out code.
 #
 # Untrusted text (titles, comments) is only ever read with jq from the event file, never pasted
 # into the script, and is escaped so it can't ping @channel in Slack.
