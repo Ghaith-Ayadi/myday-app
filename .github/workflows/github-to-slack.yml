@@ -1,6 +1,6 @@
-# Posts outside activity on this repo (stars, forks, issues, PRs, reviews, discussions, comments)
-# to the maintainer's Slack. The event goes to PostHog with the public project key (the same
-# write-only key trymyday.com ships in its page script), and a PostHog destination posts it to
+# Posts outside activity on this repo (stars, forks, issues, PRs, reviews, discussions, comments,
+# wiki edits) to the maintainer's Slack. The maintainer's own activity is skipped.
+# The event goes to PostHog with the public project key (the same write-only key trymyday.com ships in its page script), and a PostHog destination posts it to
 # Slack. So this workflow needs no secrets and no write access, and it never checks out code.
 #
 # Untrusted text (titles, comments) is only ever read with jq from the event file, never pasted
@@ -26,7 +26,6 @@ on:
     types: [created, answered]
   discussion_comment:
     types: [created]
-  commit_comment:
   gollum:
 
 permissions: {}
@@ -37,7 +36,7 @@ jobs:
     timeout-minutes: 3
     env:
       # Accounts whose own activity is not posted (comma separated).
-      SKIP_ACTORS: ""
+      SKIP_ACTORS: "Ghaith-Ayadi"
       POSTHOG_KEY: phc_v7Edsy7uGdH6D4LdVUYmEBsYBZkCFjWjAsrPuJSSZg3A
     steps:
       - name: Send to PostHog
@@ -92,10 +91,6 @@ jobs:
               elif $ev == "discussion_comment" then
                 {kind: "discussion_comment", url: $e.comment.html_url,
                  summary: ("💬 *\($by)* commented in \(link($e.comment.html_url; $e.discussion.title))"
-                   + ($e.comment.body | quote))}
-              elif $ev == "commit_comment" then
-                {kind: "commit_comment", url: $e.comment.html_url,
-                 summary: ("💬 *\($by)* commented on \(link($e.comment.html_url; "commit " + $e.comment.commit_id[0:7]))"
                    + ($e.comment.body | quote))}
               elif $ev == "gollum" then
                 {kind: "wiki", url: ($e.pages[0].html_url // $e.repository.html_url),
