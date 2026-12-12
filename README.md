@@ -56,6 +56,33 @@ When MyDay isn't sure about a block, it asks at the start or end of the day. One
 - It's private, so your data stays on your devices.
 - It shows your last month on day one, so you don't wait weeks to see anything.
 
+## Gallery
+
+Click into any part of your day and a side panel shows what's in it: every app and site, when, and for which project.
+
+<p align="center">
+  <img alt="Three side panels: Work for the whole day, one project (Acme), and Play for the whole day" src="docs/screenshots/gallery-panels.png" width="900">
+</p>
+
+The Calendar puts your week and your month side by side. Click any day to open it.
+
+<p align="center">
+  <img alt="The Calendar page: this week as stacked bars on the left, December as a month grid on the right" src="docs/screenshots/gallery-calendar.png" width="900">
+</p>
+
+During onboarding, MyDay reads your last 4 weeks on this Mac and suggests your projects and clients. You keep, rename, merge or toss each one.
+
+<p align="center">
+  <img alt="Onboarding: Who are you working for? Project cards found from Chrome profiles, Slack workspaces and git repos" src="docs/screenshots/gallery-onboarding.png" width="900">
+</p>
+
+<details>
+<summary><b>Settings, all on one page</b> (a tall image, click to open)</summary>
+<p align="center">
+  <img alt="The whole Settings page, from General to the changelog" src="docs/screenshots/gallery-settings.png" width="700">
+</p>
+</details>
+
 ## Get it
 
 Download the Mac app from [trymyday.com](https://trymyday.com) (macOS 13 or later). The iPhone app (iOS 16 or later) is a TestFlight beta on the same page, and you only need it for Health data. MyDay is free during the beta, and building it yourself is free forever. Windows and Android are coming as soon as I can test them.
