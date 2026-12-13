@@ -11,6 +11,8 @@ import { createPortal } from "react-dom";
 import { inTauri } from "../../api";
 import { SidePanel, type PanelTarget } from "../panel/SidePanel";
 import { SupportAsk } from "../Privacy";
+import { ShareAsk } from "../share/ShareAsk";
+import { ShareButton } from "../share/ShareButton";
 import { quickCheckDue, QuickCheckDeck, QuickCheckModal } from "../QuickCheck";
 import { placeOf, SettingsPage, type Place } from "../settings/SettingsPage";
 import { BackfillNote, EstimatedTag, useBackfill } from "../Backfill";
@@ -280,6 +282,8 @@ export default function HomeA() {
                 <DevicesMenu view={view} reload={reload} />
               </span>
             )}
+            {/* Share is back: the story picker for the day on screen (it went missing with the Journal home). */}
+            {tab === "day" && <ShareButton date={cur} platform="mac" className="hxa-chip hxa-share" label="Share" />}
             {/* Week and Month live together on one Calendar page (Ayadi, 9 Dec). */}
             <span className="hxa-calwrap">
               <button
@@ -536,11 +540,22 @@ function DayHome({ home, panel, setPanel }: { home: ReturnType<typeof useHome>; 
   const apps = things.filter((t) => !t.domain);
   const sites = things.filter((t) => !!t.domain);
   const laneMs = (id: string) => d.lanes.find((l) => l.id === id)?.segments.reduce((a, s) => a + (s.end - s.start), 0) ?? 0;
+  // One row per lane: a reinstall or a new build can leave the same Mac or iPhone in the device
+  // list twice (a bare "mac" beside "Ayadi's MBP"), and both rows would show the whole lane.
+  const oneOf = (kind: string) => {
+    const all = view.devices.filter((dv) => (kind === "iphone" ? dv.kind === "iphone" : dv.kind !== "iphone" && dv.kind !== "tv"));
+    const named = all.filter((dv) => dv.name.trim().toLowerCase() !== dv.kind.toLowerCase());
+    const pool = named.length ? named : all;
+    // This Mac has no last_seen of its own; otherwise the one heard from last.
+    return pool.find((dv) => dv.last_seen == null) ?? [...pool].sort((a, b) => (b.last_seen ?? 0) - (a.last_seen ?? 0))[0];
+  };
   const devItems: CardItem[] = [
-    ...view.devices.map((dv) => {
-      const phone = dv.kind === "iphone";
-      const ms = laneMs(phone ? "iphone" : "mac");
-      return { key: dv.id, name: dv.name, sub: dv.last_seen ? `seen ${clock(dv.last_seen)}` : isWindows ? "this PC" : "this Mac", ms, color: "var(--work)", mark: (z: number) => <DeviceMark kind={phone ? "phone" : "mac"} size={z} /> };
+    ...(["mac", "iphone"] as const).flatMap((kind) => {
+      const dv = oneOf(kind);
+      if (!dv) return [];
+      const phone = kind === "iphone";
+      const ms = laneMs(kind);
+      return [{ key: kind, name: dv.name, sub: dv.last_seen ? `seen ${clock(dv.last_seen)}` : isWindows ? "this PC" : "this Mac", ms, color: "var(--work)", mark: (z: number) => <DeviceMark kind={phone ? "phone" : "mac"} size={z} /> }];
     }),
     ...(laneMs("tv") >= MIN ? [{ key: "tv", name: "TV", sub: "from the TV's history", ms: laneMs("tv"), color: "var(--play)", mark: (z: number) => <DeviceMark kind="tv" size={z} /> }] : []),
   ].sort((a, b) => b.ms - a.ms);
@@ -671,6 +686,7 @@ function DayHome({ home, panel, setPanel }: { home: ReturnType<typeof useHome>; 
       {/* The nudges, when they have something to say, between the numbers and the cards. */}
       <div className="hxj-notes">
         {view.is_today && <SupportAsk compact />}
+        {view.is_today && <ShareAsk date={view.date} />}
         <ClaudeBanner project={d.projects[0]?.name} />
         <TvBanner />
         {/* Step 1 of the rules walkthrough opens the biggest part of the day, Unsorted first when it has time. */}
@@ -833,6 +849,16 @@ function Band({ view, runs, now, onCat, onSeg }: { view: DayView; runs: Run[]; n
   }, [open]);
   const [tip, setTip] = useState<Tip | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // The strip's width in pixels, so a block knows how much of its project chips it can show.
+  const trackEl = useRef<HTMLDivElement>(null);
+  const [trackW, setTrackW] = useState(1100);
+  useEffect(() => {
+    const el = trackEl.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTrackW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const pct = (t: number) => ((t - d.start) / d.length_ms) * 100;
   const pplLane = d.lanes.find((l) => l.id === "people");
   const pips = useMemo(() => stretches(pplLane?.segments ?? [], 8 * MIN), [pplLane]);
@@ -853,6 +879,27 @@ function Band({ view, runs, now, onCat, onSeg }: { view: DayView; runs: Run[]; n
       if (o > 0) by.set(c.project, (by.get(c.project) ?? 0) + o);
     }
     return [...by].sort((a, b) => b[1] - a[1])[0]?.[0] ?? catName("work", cats);
+  };
+  /**
+   * The projects a work block holds, when it holds more than one for real (Ayadi, Dec 10, option 2
+   * of the "Kestrel 3h 30m" block: the block says Work and each project gets a chip, like the bento).
+   * Each card under the block gives its own time per project, in proportion to its overlap. A
+   * project counts with 10 minutes and a tenth of the block's project time; one alone names the
+   * block as before.
+   */
+  const runProjects = (r: Run): [string, number][] => {
+    if (r.category !== "work") return [];
+    const by = new Map<string, number>();
+    for (const c of d.cards) {
+      if (c.category !== "work" || c.end <= c.start) continue;
+      const o = Math.min(c.end, r.end) - Math.max(c.start, r.start);
+      if (o <= 0) continue;
+      const own: [string, number][] = c.projects && c.projects.length > 0 ? c.projects : c.project && c.project !== "No project" ? [[c.project, c.end - c.start]] : [];
+      for (const [p, ms] of own) if (p !== "No project") by.set(p, (by.get(p) ?? 0) + (ms * o) / (c.end - c.start));
+    }
+    const total = [...by.values()].reduce((a, b) => a + b, 0);
+    const real = [...by].filter(([, ms]) => ms >= 10 * MIN && ms >= total / 10).sort((a, b) => b[1] - a[1]);
+    return real.length >= 2 ? real : [];
   };
   // The workouts under a Move run: what its card lists, and the time a click opens (the workout's
   // own, like its row in the story, not the run's ten-minute slots).
@@ -906,6 +953,7 @@ function Band({ view, runs, now, onCat, onSeg }: { view: DayView; runs: Run[]; n
       </div>
       <div
         className="track"
+        ref={trackEl}
         onMouseMove={trackMove}
         onMouseLeave={() => {
           setTip(null);
@@ -925,7 +973,7 @@ function Band({ view, runs, now, onCat, onSeg }: { view: DayView; runs: Run[]; n
                   color: r.category === "untracked" ? "var(--faint)" : catColor(r.category, cats),
                   title: r.category === "untracked" ? "Screen-free: no device saw you" : catName(r.category, cats),
                   when: when(r.start, r.end),
-                  items: r.category === "untracked" || r.category === "sleep" ? [] : r.category === "move" ? under(r).map((s) => ({ label: workoutTitle(s.label), ms: s.end - s.start })) : runItems(view, r),
+                  items: r.category === "untracked" || r.category === "sleep" ? [] : r.category === "move" ? under(r).map((s) => ({ label: workoutTitle(s.label), ms: s.end - s.start })) : runProjects(r).length >= 2 ? runProjects(r).map(([label, ms]) => ({ label, ms })) : runItems(view, r),
                   hint: r.category === "untracked" ? "Click to add what you were doing" : inside.length > 0 && inside.every((s) => s.estimated) ? "Estimated from your history. Click for this block" : "Click for this block",
                 })
               }
@@ -941,17 +989,48 @@ function Band({ view, runs, now, onCat, onSeg }: { view: DayView; runs: Run[]; n
                   width={w}
                   label={
                     <>
-                      {catName("sleep", cats)} <em>{dur(r.end - r.start)}</em>
+                      {/* The sleep inside the box, as the Sleep tile counts it: the box is smoothed over
+                          short wakes and phone checks, so its span runs a few minutes longer. */}
+                      {catName("sleep", cats)} <em>{dur(inside.reduce((a, s) => a + Math.min(s.end, r.end) - Math.max(s.start, r.start), 0) || r.end - r.start)}</em>
                     </>
                   }
                 />
               ) : (
                 w > 7 &&
-                r.category !== "untracked" && (
-                  <span>
-                    {runName(r)} <em>{dur(r.end - r.start)}</em>
-                  </span>
-                )
+                r.category !== "untracked" &&
+                (() => {
+                  const mixed = runProjects(r);
+                  if (mixed.length < 2)
+                    return (
+                      <span>
+                        {runName(r)} <em>{dur(r.end - r.start)}</em>
+                      </span>
+                    );
+                  // Chips that don't fit wrap onto a hidden second line, so a short block shows the
+                  // biggest projects whole and never half a chip. The hover card lists every
+                  // project with its time, whatever the chips have room for.
+                  // Wide enough for names and times, names only, or the project marks alone.
+                  // A chip is about 31 px plus 8.5 px a character, 5 px apart; the top two must fit whole.
+                  const px = (w / 100) * trackW - 34;
+                  const need = (withTime: boolean) => mixed.slice(0, 2).reduce((a, [p, ms]) => a + 31 + 8.5 * p.length + (withTime ? 7.5 * dur(ms).length + 4 : 0), 5);
+                  const show = px >= need(true) ? "time" : px >= need(false) ? "name" : "mark";
+                  return (
+                    <span className={`mx ${show}`}>
+                      <span className="mx-head">
+                        {catName("work", cats)} <em>{dur(r.end - r.start)}</em>
+                      </span>
+                      <span className="mx-chips">
+                        {mixed.map(([p, ms]) => (
+                          <span className="mx-chip" key={p} aria-label={`${p}, ${dur(ms)}`}>
+                            <ProjectMark name={p} info={view.projects.find((x) => x.name === p)} size={show === "mark" ? 16 : 14} />
+                            {show !== "mark" && p}
+                            {show === "time" && <em>{dur(ms)}</em>}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  );
+                })()
               )}
             </button>
           );

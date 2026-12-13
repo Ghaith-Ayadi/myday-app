@@ -24,8 +24,6 @@ import "./glance.css";
 
 const TILES = ["work", "play", "sleep", "move", "people", "untracked"] as const;
 const FIX = ["work", "play", "other"] as const;
-/** Label::SURE in the engine: below this a label counts as unsure. */
-const SURE = 0.8;
 
 /** The last day drawn, kept across the popover's remount on hide so it shows at once on the next click. */
 const kept: { view: DayView | null; phone: PhoneData | null; paused: number } = { view: null, phone: null, paused: 0 };
@@ -128,7 +126,9 @@ export function GlanceJournal({ status }: { status: Status | null }) {
     );
   };
   const shownCat = last && chosen?.start === last.start ? chosen.category : last?.category;
-  const unsure = !!last && !(chosen?.start === last.start) && (last.confidence < SURE || last.unsure_ms > 0);
+  // "unsure" only where Quick check could ask: at least 3 minutes of unsure time (Ayadi, Dec 1: it
+  // never asks about less). Shorter doubts would say "unsure" here while "to check" stays hidden.
+  const unsure = !!last && !(chosen?.start === last.start) && last.unsure_ms >= 3 * 60_000;
 
   const len = d ? d.length_ms : 24 * HOUR;
   const pct = (t: number) => (d ? ((t - d.start) / len) * 100 : 0);

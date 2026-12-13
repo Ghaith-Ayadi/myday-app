@@ -381,7 +381,7 @@ pub async fn quick_check_skip(state: tauri::State<'_, Db>, key: String, start: i
 #[tauri::command]
 pub async fn set_setting(state: tauri::State<'_, Db>, key: String, value: String) -> Result<(), String> {
     // Only settings the UI owns.
-    const ALLOWED: &[&str] = &["onboarded", "phone_onboarding", "ai", "batch_engine", "screenshots", "sync_icloud", "paused_until", "support_asked", "automation_asked", "merge_policy", "quick_check_last", "onboarding_step", "onboarding_perms", "projects_step", "claude_banner_dismissed", "month_coach_seen", "rules_walk", "trial_started", "support_remind_at", "menubar_style", "matcher", "telemetry_crash", "telemetry_usage", "mcp_write", "settings_section", "screen_text_days", "site_icons", "site_icons_live", "auto_update", "update_check", "late_sleep_notice"];
+    const ALLOWED: &[&str] = &["onboarded", "phone_onboarding", "ai", "batch_engine", "screenshots", "sync_icloud", "paused_until", "support_asked", "automation_asked", "merge_policy", "quick_check_last", "onboarding_step", "onboarding_perms", "projects_step", "claude_banner_dismissed", "month_coach_seen", "rules_walk", "trial_started", "support_remind_at", "menubar_style", "matcher", "telemetry_crash", "telemetry_usage", "mcp_write", "settings_section", "screen_text_days", "site_icons", "site_icons_live", "auto_update", "update_check", "late_sleep_notice", "share_asked", "share_remind_at"];
     if !ALLOWED.contains(&key.as_str()) {
         return Err(format!("{key} is not a setting"));
     }

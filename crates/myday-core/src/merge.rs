@@ -85,6 +85,10 @@ pub struct Card {
     pub category: String,
     /// The project with the most work time in the card.
     pub project: Option<String>,
+    /// Work time per project that real evidence names, longest first (time with no project left
+    /// out). The band shows these as chips when a block holds more than one project.
+    #[serde(default)]
+    pub projects: Vec<(String, i64)>,
     pub start: i64,
     pub end: i64,
     /// morning | afternoon | evening | night
@@ -288,11 +292,76 @@ pub fn merge(windows: &[Labeled], away: &[Away], p: &Policy) -> Vec<Card> {
     // that with no play is off too.
     merged
         .into_iter()
-        .map(|(kind, intent, start, end, detours)| {
+        .flat_map(|(kind, intent, start, end, detours)| {
             let kind = if kind == CardKind::Break && intent.is_none() && end - start >= p.off_ms { CardKind::Off } else { kind };
-            build_card(kind, intent, start, end, detours, windows)
+            // A work session that moves from one project to another for good is two blocks, cut
+            // where the new project starts: one block per thing you did in sequence.
+            let cuts = if kind == CardKind::Session && intent.as_deref() == Some(cat::WORK) { project_cuts(start, end, windows, p) } else { Vec::new() };
+            let edges: Vec<i64> = std::iter::once(start).chain(cuts).chain(std::iter::once(end)).collect();
+            edges
+                .windows(2)
+                .map(|e| {
+                    let (s, t) = (e[0], e[1]);
+                    let own: Vec<(i64, i64, String)> = detours.iter().filter(|d| d.1 > s && d.0 < t).map(|d| (d.0.max(s), d.1.min(t), d.2.clone())).collect();
+                    build_card(kind, intent.clone(), s, t, own, windows)
+                })
+                .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// Where a work session changes project for good: the times to cut it at. Only a project that
+/// real evidence names votes (`Label::evidenced_project`), and an AI helper with none of its own
+/// never does. Consecutive windows of one project form a stretch; a stretch that holds less than
+/// `end_ms` of its project (the same bar at which another intent ends a session) folds into the
+/// longer stretch beside it, so a quick look at another client's Slack, or a back and forth
+/// between projects, stays one block. What remains are stretches that each held their project
+/// that long, and each one after the first starts a new block.
+fn project_cuts(start: i64, end: i64, windows: &[Labeled], p: &Policy) -> Vec<i64> {
+    let helper = |l: &Labeled| crate::intent::ai_assistant(&l.window.bundle_id, l.window.domain.as_deref()).is_some() && l.label.evidenced_project().is_none();
+    let mut votes: Vec<(i64, i64, String)> = windows
+        .iter()
+        .filter(|l| l.window.id > 0 && l.label.category == cat::WORK && !helper(l))
+        .filter_map(|l| {
+            let (s, e) = (l.window.start.max(start), l.window.end.min(end));
+            let project = l.label.evidenced_project()?;
+            (e > s).then(|| (s, e, project.to_string()))
+        })
+        .collect();
+    votes.sort_by_key(|v| (v.0, v.1));
+    // (first start, time held, project)
+    let mut stretches: Vec<(i64, i64, String)> = Vec::new();
+    for (s, e, project) in votes {
+        match stretches.last_mut() {
+            Some(l) if l.2 == project => l.1 += e - s,
+            _ => stretches.push((s, e - s, project)),
+        }
+    }
+    while stretches.len() > 1 {
+        let Some(i) = (0..stretches.len()).filter(|&i| stretches[i].1 < p.end_ms).min_by_key(|&i| stretches[i].1) else { break };
+        let into_prev = match (i.checked_sub(1), stretches.get(i + 1)) {
+            (Some(a), Some(b)) => stretches[a].1 >= b.1,
+            (Some(_), None) => true,
+            _ => false,
+        };
+        let gone = stretches.remove(i);
+        if into_prev {
+            stretches[i - 1].1 += gone.1;
+        } else {
+            stretches[i].1 += gone.1;
+            stretches[i].0 = gone.0;
+        }
+        let mut k = 1;
+        while k < stretches.len() {
+            if stretches[k].2 == stretches[k - 1].2 {
+                let x = stretches.remove(k);
+                stretches[k - 1].1 += x.1;
+            } else {
+                k += 1;
+            }
+        }
+    }
+    stretches.iter().skip(1).map(|x| x.0).filter(|&t| t > start && t < end).collect()
 }
 
 fn build_card(kind: CardKind, intent: Option<String>, start: i64, end: i64, detours: Vec<(i64, i64, String)>, windows: &[Labeled]) -> Card {
@@ -422,7 +491,8 @@ fn build_card(kind: CardKind, intent: Option<String>, start: i64, end: i64, deto
             Detour { start: s, end: e, category: c, label }
         })
         .collect();
-    Card { name_source: Some("intent".into()), kind, category, project, start, end, part: part_of(local_hour).into(), name, by_category, top, detours, window_ids: ids, unsure_ms, confidence }
+    let projects: Vec<(String, i64)> = if category == cat::WORK { projects.into_iter().filter(|p| !p.0.is_empty()).collect() } else { Vec::new() };
+    Card { name_source: Some("intent".into()), kind, category, project, projects, start, end, part: part_of(local_hour).into(), name, by_category, top, detours, window_ids: ids, unsure_ms, confidence }
 }
 
 /// The rules a card must always satisfy so its title, category, project and "Why" can never
@@ -532,12 +602,16 @@ mod tests {
         ];
         let cards = merge(&w, &[away(268, 295)], &Policy::default());
         let kinds: Vec<CardKind> = cards.iter().map(|c| c.kind).collect();
-        assert_eq!(kinds, vec![CardKind::Session, CardKind::Break, CardKind::Session], "{cards:#?}");
+        // The email (Admin) and the three hours of Altavia work are two blocks: the session moved
+        // from one project to another for good.
+        assert_eq!(kinds, vec![CardKind::Session, CardKind::Session, CardKind::Break, CardKind::Session], "{cards:#?}");
+        assert_eq!(cards[0].project.as_deref(), Some("Admin"));
         assert_eq!(cards[0].detours.len(), 1);
         assert_eq!(cards[0].detours[0].category, "other");
-        assert_eq!(cards[0].project.as_deref(), Some("Altavia"));
-        assert_eq!(cards[1].end - cards[1].start, 58 * MINUTE);
-        assert_eq!(cards[2].detours.len(), 2);
+        assert_eq!(cards[1].project.as_deref(), Some("Altavia"));
+        assert_eq!(cards[1].start, T0 + 57 * MINUTE);
+        assert_eq!(cards[2].end - cards[2].start, 58 * MINUTE);
+        assert_eq!(cards[3].detours.len(), 2);
         // Totals stay honest: the shopping detour is other time inside a work card.
         let other: i64 = cards[0].by_category.iter().filter(|c| c.0 == "other").map(|c| c.1).sum();
         assert_eq!(other, 14 * MINUTE);
@@ -739,5 +813,37 @@ mod tests {
         let w = vec![ai(1, "Hair dryer comparison - Claude", 0, 30, "play", None), site(2, "amazon.fr", "Piles", 30, 36, "play", None)];
         let c = one_card(&w);
         assert_eq!(c.name, "Claude: Hair dryer comparison");
+    }
+
+    #[test]
+    fn a_work_session_that_moves_to_another_project_is_two_blocks() {
+        // Dec 10: 70 min on MyDay (dev server + its Claude project) with a short Kestrel Slack look,
+        // then two hours of Kestrel (a meeting with 15 min of MyDay Claude inside, then Kestrel
+        // work). One block titled by whichever won by a few minutes was wrong.
+        let w = vec![
+            site(1, "localhost:5181", "MyDay home, option A", 0, 35, "work", Some("MyDay")),
+            lw(2, "Slack", 35, 38, "work", Some("Kestrel")),
+            ai(3, "Project chat · MyDay", 38, 70, "work", Some("MyDay")),
+            site(4, "meet.google.com", "Marketing Sync", 72, 100, "work", Some("Kestrel")),
+            ai(5, "Thread: App UI updates", 100, 115, "work", Some("MyDay")),
+            site(6, "meet.google.com", "Marketing Sync", 115, 130, "work", Some("Kestrel")),
+            ai(7, "Code: Kestrel address audit", 130, 200, "work", Some("Kestrel")),
+        ];
+        let cards = merge(&w, &[], &Policy::default());
+        let got: Vec<(Option<&str>, i64, i64)> = cards.iter().map(|c| (c.project.as_deref(), (c.start - T0) / MINUTE, (c.end - T0) / MINUTE)).collect();
+        assert_eq!(got, vec![(Some("MyDay"), 0, 72), (Some("Kestrel"), 72, 200)], "{cards:#?}");
+        for c in &cards {
+            card_invariants(c).unwrap_or_else(|e| panic!("{e}: {c:#?}"));
+        }
+    }
+
+    #[test]
+    fn back_and_forth_between_projects_stays_one_block() {
+        // Ten-minute turns between two clients never let either hold the clock: one block.
+        let w: Vec<Labeled> = (0..12).map(|i| lw(i + 1, "Figma", i * 10, i * 10 + 10, "work", Some(if i % 2 == 0 { "A" } else { "B" }))).collect();
+        let c = one_card(&w);
+        assert_eq!(c.category, "work");
+        // The band shows both projects as chips, with their time.
+        assert_eq!(c.projects, vec![("A".to_string(), 60 * MINUTE), ("B".to_string(), 60 * MINUTE)]);
     }
 }

@@ -5,7 +5,7 @@
 <h1 align="center">MyDay</h1>
 
 <p align="center"><b>Like bookkeeping, but for your time.</b><br>
-Like time tracking, but it happens on its own.</p>
+Like time tracking, but without you manually tracking time.</p>
 
 <p align="center">
   <a href="https://trymyday.com"><b>Download for Mac</b></a> ·
@@ -26,35 +26,26 @@ Like time tracking, but it happens on its own.</p>
   <img alt="MyDay's home: a day told as one band, with Work, Play, People, Sleep and projects" src="docs/screenshots/home-dark.png" width="900">
 </p>
 
-## Where did my day go?
+I could never figure out where my day went. It feels terrible because even when I have a very productive day, I just don't remember all the things that got done and I would just feel lazy. I started tracking on [toggl](https://toggl.com/), and that was great. But it was also a chore. It's very difficult to do, especially when you're juggling multiple personal and client projects at the same time. So I built MyDay for myself, and now I'm trying to figure out if it's just me.
 
-It's like 7:32 PM on a Tuesday and I can't for the life of me figure out where I spent my day!<br>
-A lot of us struggle with this when we're pursuing a project, or even trying to take a day off and relax. You set MyDay up once on your Mac and iPhone, the way you set up Apple Health, and it shows where each minute went. There are no timers to start and nothing to fill in.
+## How is it different from the 12 zillion focus/tracking apps
 
-## Why MyDay
+It's much more like a step counter or like transaction sorting on your banking app… Btw - I did try [dayflow](https://www.dayflow.so/), and I'm aware of [cronushq](http://cronushq.com/) and a few more. They're awesome so shoutout to those guys but there's a few key upgrades:
 
-- ⌛ If you want to get better at something, you track it.
-- 🚶🏼‍♂️ Tracking time should be as effortless as tracking steps.
-- 🧑🏼‍🎓 Focus is a skill that can be learned.
-- 💪🏼 Accountability teaches focus.
-- 🤫 Your time is your most private asset. Keep it off the internet.
+- ⏰ It tracks the entire <ins>24 hours.</ins> So work, physical activity, sleep, the whole thing in one timeline. Even gets your Android TV usage… neat, huh?
+- 🔒 It's <ins>100% local</ins> (even sync) so your data stays on your devices.
+- 🤖 Does <ins>not</ins> rely on AI for categorization or labeling. So it's lighter, faster, and more deterministic. You can MCP to Claude if you trust Dario that much. But you don't have to.
+- ✨ UX is a little nicer imo… more lively…
 
 ## What it does
 
-MyDay draws your day as one band, from midnight to now, split into Work, Play, People, Sleep and Move. It finds your projects from the repo, the Chrome profile, the Slack or Notion workspace and the tab title. Sleep, steps and workouts come from Apple Health, so any watch or ring that writes there works. Your iPhone's app time shows up on the Mac, and an Android or Google TV gets a lane of its own.
+MyDay draws your day as one band, from midnight to now, split into Work, Play, People, Sleep and Move. It finds your projects from the repo, the Chrome profile, the Slack or Notion workspace and the tab title. Sleep, steps and workouts come from Apple Health, so any watch or ring that writes there works. Your iPhone's app time shows up on the Mac, and an Android or Google TV gets a lane of its own (yes, it does TV too. I was surprised it's possible).
 
-When MyDay isn't sure about a block, it asks at the start or end of the day. One tap turns your answer into a rule. If you use Claude, an optional local MCP server lets it answer "where did my Tuesday go?" from your Mac.
+When MyDay isn't sure about a block, it asks at the start or end of the day. One tap turns your answer into a rule. If you use Claude, you can let it set up your rules for you. Even if you do use Claude, it only sees your time logs, not the source material.
 
 <p align="center">
   <img alt="Two Mac desktops: the MyDay window with the whole day, and the menu bar glance with today's band and totals" src="docs/screenshots/desktops.png" width="900">
 </p>
-
-## How is it different from the 12 zillion focus/tracking apps
-
-- It tracks your 24h, not just your workday.
-- You set it up and it works on its own, like step counts.
-- It's private, so your data stays on your devices.
-- It shows your last month on day one, so you don't wait weeks to see anything.
 
 ## Gallery
 
@@ -85,7 +76,7 @@ During onboarding, MyDay reads your last 4 weeks on this Mac and suggests your p
 
 ## Get it
 
-Download the Mac app from [trymyday.com](https://trymyday.com) (macOS 13 or later). The iPhone app (iOS 16 or later) is a TestFlight beta on the same page, and you only need it for Health data. MyDay is free during the beta, and building it yourself is free forever. Windows and Android are coming as soon as I can test them.
+Download the Mac app beta from [trymyday.com](https://trymyday.com) (macOS 13 or later). The iPhone app (iOS 16 or later) is a TestFlight beta on the same page, and you only need it for Health data. MyDay is free, and building it yourself is free forever. Windows and Android coming up as soon as I can test them.
 
 The onboarding asks for three permissions.
 
@@ -101,9 +92,9 @@ The iPhone app adds sleep, steps, workouts and the places you stop at. Open [try
 
 ## Privacy
 
-Your day is between you and God. It lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and we can't see your day. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted after 30 days (it's kept that long because rules apply retroactively too). Telemetry is optional, though much appreciated, and even then it never sends your numbers, titles or names. The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online, and the whole thing is in [PRIVACY.md](PRIVACY.md).
+Your day stays between you and god 🙈… Data lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and I can't see your stuff. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted (after 30 days because rules are applied retroactively too). Telemetry is optional (though much appreciated) and even then it never sends your numbers, titles or names. The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online, and the same text is in [PRIVACY.md](PRIVACY.md).
 
-All the code is here. Read it, or point your favorite AI at this repo and ask.
+All the code is here. Read it, point your favorite AI at this repo and ask.
 
 ## How it works
 
@@ -114,23 +105,28 @@ Every two seconds MyDay notes the app, window, site and account in focus. Your o
 You need a Mac on macOS 13 or later.
 
 1. Install the tools once:
+
    ```bash
    xcode-select --install                                          # Apple's compilers, incl. Swift
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust
    brew install node                                                # Node 20 or later
    ```
+
 2. Get the code and build:
+
    ```bash
    git clone https://github.com/Ghaith-Ayadi/myday-app.git
    cd myday-app
    npm ci
    scripts/install-mac.sh
    ```
+
    The first build takes a few minutes. The script builds `MyDay.app`, puts it in `/Applications` and opens it.
+
 3. If macOS says it can't check the app, open **System Settings › Privacy & Security** and click **Open Anyway**.
 4. Follow the onboarding.
 
-A copy you build doesn't update itself. Run `git pull` and `scripts/install-mac.sh` again.
+A copy you build doesn't get automatic updates. Run `git pull` and `scripts/install-mac.sh` again.
 
 ### Build the iPhone app
 
@@ -140,7 +136,7 @@ iOS makes this the fiddly part. You need the full Xcode from the App Store, sign
 scripts/ios-setup.sh
 ```
 
-It builds MyDay and installs it on the phone. A free Apple ID works, but Apple expires apps installed that way after 7 days, so you rebuild once a week. A paid Apple Developer account makes it last a year. Then pair the phone with your Mac as above.
+It builds MyDay and installs it on the phone. A free Apple ID works, but Apple expires apps installed that way after 7 days, so you rebuild once a week (sorry, nothing I can do about that 🫤). A paid Apple Developer account makes it last a year. Then pair the phone with your Mac as above.
 
 ### Develop
 
@@ -151,7 +147,7 @@ cargo test           # the Rust core and app, from the root
 npm test             # UI tests
 ```
 
-MyDay is a Tauri 2 app with a Rust core and a React UI. The iPhone parts (Health, places, sync) live in `crates/tauri-plugin-phone`. More in [CONTRIBUTING.md](CONTRIBUTING.md).
+MyDay is a Tauri 2 app with a Rust core and a React UI. More in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
@@ -159,19 +155,19 @@ MyDay is a Tauri 2 app with a Rust core and a React UI. The iPhone parts (Health
   <img alt="Two ways to help: tell everyone what you found in the code on GitHub, or press Share in the app and post your day" src="docs/screenshots/contributing.png" width="900">
 </p>
 
-- 👨🏼‍💻 If you're an engineer, read the code, and if it keeps our privacy commitments, say so in [Read the code? Tell everyone what you found](https://github.com/Ghaith-Ayadi/myday-app/discussions/1). Note which commit you checked and what you looked at. If it breaks one, open an issue.
+- 👨🏼‍💻 If you're an engineer, read the code, and if it keeps our privacy commitments, say so [in this thread](https://github.com/Ghaith-Ayadi/myday-app/discussions/1). Note which commit you checked and what you looked at. If it breaks one, open an issue.
 - 📢 If you're enjoying the app, tell the world. Press **Share** in the app's top bar and MyDay draws your day as an image, with categories and times only, on your Mac. It comes with a ready post for X, LinkedIn, Instagram or Reddit. Or tell your local newspaper. Tips are on [trymyday.com/share](https://trymyday.com/share).
 - ⭐ Star the repo 🥹
 
-I'm a product designer who only knows a little JS. I'm making this 100% in Claude and I've never looked at the code. It shows, I know. I had 2 engineers review it for security issues only. So if you find a breach of privacy, please report it and I will (well... Opus will...) fix it immediately.
+I'm a product designer who only knows a little JS. I'm making this 100% in Claude and I never looked at the code. It shows, I know. I had 2 engineers review it for security issues only. So if you find a breach of privacy, please do report it and I will (well… Opus will…) fix it immediately.
 
 Bug reports, catalog additions and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and send security problems through [SECURITY.md](SECURITY.md).
 
 ## Future
 
-MyDay is a beta. I've been running it with a few of my friends, and I'm trying to figure out if anyone else wants this. Next steps are Windows, Linux and Android. The app will remain free and MIT till thy kingdom come. No funny business. I'm committed to making this free path the default and to taking every step to make it as easy as possible. Mobile app setup is always gonna be tricky with iOS, unfortunately, but I will make guides to help with that too.
+MyDay is a beta. I've been running it with a few of my friends. I'm trying to figure out if anyone else wants this. Next steps are Windows, Linux and Android. The app will remain free and MIT till thy kingdom come. No funny business. I'm committed to making this free path the default and to take every step to make it as easy as possible. Mobile app setup is always gonna be tricky with iOS unfortunately, but I will make guides to help with that too.
 
-Anyone who can't be bothered to spend a few minutes in Claude setting it up can get a full build for a small subscription fee, to be decided later.
+Anyone that can't be bothered to spend a few minutes on Claude setting it up can get a full build with a small subscription fee tbd later.
 
 ## License
 

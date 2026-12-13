@@ -16,15 +16,14 @@
   --p-track: var(--sunk); --p-tile: var(--sunk); --p-kbd: var(--sunk); --live: var(--brand);
   --shadow: 0 0 0 .5px rgba(30, 25, 10, .16), 0 18px 40px -12px rgba(30, 25, 10, .3);
 }
-@media (prefers-color-scheme: dark) {
-  .stage.gj {
-    --paper: #1e1d1b; --ink: #efede8; --soft: #a19e97; --faint: #6f6c66; --line: #2f2d2a; --bg: #161513; --sunk: #232220;
-    --work: #6f9cf0; --play: #f5b24f; --sleep: #c28ce8; --move: #5fcf9c; --people: #f58a7b; --other: #8b8780; --untracked: #34322e;
-    --shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 20px 44px -10px rgba(0, 0, 0, .8);
-  }
+/* Dark is the default, as in the main window (Ayadi, Dec 10); light only when asked (?theme=light). */
+:root:not([data-theme="light"]) .stage.gj {
+  --paper: #1e1d1b; --ink: #efede8; --soft: #a19e97; --faint: #6f6c66; --line: #2f2d2a; --bg: #161513; --sunk: #232220;
+  --work: #6f9cf0; --play: #f5b24f; --sleep: #c28ce8; --move: #5fcf9c; --people: #f58a7b; --other: #8b8780; --untracked: #34322e;
+  --shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 20px 44px -10px rgba(0, 0, 0, .8);
 }
 body:has(.stage.gj.preview) { background: #e9e6df; }
-@media (prefers-color-scheme: dark) { body:has(.stage.gj.preview) { background: #0e0d0c; } }
+:root:not([data-theme="light"]) body:has(.stage.gj.preview) { background: #0e0d0c; }
 .stage.gj .pop { border-radius: 16px; }
 .stage.gj .flyout { border-radius: 14px; background: var(--paper); }
 .stage.gj .foot { background: transparent; border-top: 1px solid var(--line); padding: 8px 10px; }

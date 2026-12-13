@@ -2,6 +2,7 @@
 
 .m-set { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; padding: 26px 0 120px; }
 .m-set-side { position: sticky; top: 84px; display: grid; gap: 12px; max-height: calc(100vh - 100px); overflow: auto; padding-bottom: 12px; }
+.m-set-beta { align-self: flex-start; justify-self: start; display: inline-block; width: max-content; margin: 0 0 -14px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; line-height: 1; padding: 3px 7px; border-radius: 999px; color: #ff6a1a; background: color-mix(in srgb, #ff6a1a 16%, transparent); }
 .m-set-title { font-family: var(--display, var(--sans)); font-weight: 600; font-size: 34px; letter-spacing: -.035em; margin: 0 0 4px; }
 .m-set-search { position: relative; color: var(--faint); }
 .m-set-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }

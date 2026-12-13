@@ -83,6 +83,9 @@ pub struct Catalog {
     entries: Vec<Entry>,
     by_bundle: HashMap<String, usize>,
     by_domain: HashMap<String, usize>,
+    /// Sites by their name, lowercased ("netflix", "youtube"), for titles that name a site when the
+    /// browser gave no address. A name two sites share is left out.
+    by_site_name: HashMap<String, Option<usize>>,
 }
 
 const SHIPPED: &str = include_str!("../data/catalog.jsonl");
@@ -104,7 +107,15 @@ impl Catalog {
                 by_domain.insert(d.to_lowercase(), i);
             }
         }
-        Catalog { entries, by_bundle, by_domain }
+        let mut by_site_name: HashMap<String, Option<usize>> = HashMap::new();
+        for (i, e) in entries.iter().enumerate() {
+            let n = e.name.trim().to_lowercase();
+            if e.kind != "site" || e.class.is_none() || n.chars().count() < 4 {
+                continue;
+            }
+            by_site_name.entry(n).and_modify(|v| *v = None).or_insert(Some(i));
+        }
+        Catalog { entries, by_bundle, by_domain, by_site_name }
     }
 
     pub fn entries(&self) -> &[Entry] {
@@ -174,6 +185,27 @@ impl Catalog {
         }
         let nothing_else = w.domain.as_deref().is_none_or(|d| d.trim().is_empty()) && self.lookup(w).is_none_or(|e| e.class.is_none() || e.class == Some(Class::Open));
         nothing_else && w.title.as_deref().is_some_and(title_is_call)
+    }
+
+    /// The site a browser window's title names when the browser gave no address: the whole title,
+    /// or its last part after " - ", " | ", " — ", " – " or " · " (browsers end titles with the site's
+    /// name: "Home - Netflix", "(3) YouTube"). Only a whole, exact site name counts, never a word
+    /// inside a sentence, so a page titled "Netflix earnings call" names nothing.
+    pub fn site_in_title(&self, title: &str) -> Option<&Entry> {
+        let t = title.trim();
+        // A leading count of unread items: "(3) YouTube".
+        let t = match t.strip_prefix('(').and_then(|r| r.split_once(") ")) {
+            Some((n, rest)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '+') => rest,
+            _ => t,
+        };
+        let mut tail = t;
+        for sep in [" - ", " | ", " — ", " – ", " · "] {
+            if let Some((_, last)) = tail.rsplit_once(sep) {
+                tail = last;
+            }
+        }
+        let find = |s: &str| self.by_site_name.get(&s.trim().to_lowercase()).copied().flatten();
+        find(t).or_else(|| find(tail)).map(|i| &self.entries[i])
     }
 
     /// A site beats the browser it is shown in; then the app.

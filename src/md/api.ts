@@ -40,6 +40,8 @@ export type Card = {
   kind: CardKind;
   category: string;
   project: string | null;
+  /** Work time per project in the card, longest first (older builds and the phone may omit it). */
+  projects?: [string, number][];
   start: number;
   end: number;
   part: string;
@@ -380,6 +382,8 @@ export type WhatsNewState = { version: string | null; pending: boolean };
 export type PermissionCheck = { missing: Exclude<PermissionKind, "automation">[]; stale?: Exclude<PermissionKind, "automation">[]; snoozed: boolean; state?: Permissions };
 
 export type SettingKey =
+  | "share_asked"
+  | "share_remind_at"
   | "auto_update"
   | "rules_walk"
   | "update_check"

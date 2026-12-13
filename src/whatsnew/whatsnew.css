@@ -8,9 +8,8 @@
   min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
   font-family: "Inter", -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
 }
-@media (prefers-color-scheme: dark) {
-  .wn { --paper: #1e1d1b; --ink: #efede8; --soft: #a19e97; --faint: #6f6c66; --line: #2f2d2a; --bg: #141312; --sunk: #232220; --work: #6f9cf0; --move: #5fcf9c; }
-}
+/* Dark is the default, as in the main window (Ayadi, Dec 10); light only with ?theme=light. */
+:root:not([data-theme="light"]) .wn { --paper: #1e1d1b; --ink: #efede8; --soft: #a19e97; --faint: #6f6c66; --line: #2f2d2a; --bg: #141312; --sunk: #232220; --work: #6f9cf0; --move: #5fcf9c; color-scheme: dark; }
 html.m-page body:has(.wn) { background: var(--bg); }
 .wn button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
 
@@ -33,10 +32,19 @@ html.m-page body:has(.wn) { background: var(--bg); }
 .wn-kind.sm { font-size: 10px; padding: 1px 6px; vertical-align: 2px; margin-left: 4px; }
 
 .wn-lead { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.wn-lead > li { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 18px 20px 20px 16px; background: var(--paper); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); animation: wn-rise .45s calc(.16s + var(--i) * .07s) var(--ease) both; }
-.wn-n { font-family: var(--display); font-weight: 600; font-size: 22px; letter-spacing: -.04em; color: var(--brand); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.wn-lead > li { display: grid; gap: 14px; padding: 18px 20px 20px; background: var(--paper); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); animation: wn-rise .45s calc(.16s + var(--i) * .07s) var(--ease) both; }
 .wn-lead h2 { margin: 8px 0 6px; font-family: var(--display); font-weight: 600; font-size: 22px; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
 .wn-lead p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--soft); text-wrap: pretty; }
+
+/* Three lines, then "Read more" (Ayadi, Dec 10). */
+.wn-body.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.wn .wn-more { margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--brand); cursor: pointer; }
+.wn .wn-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* A point's screenshot: shown whole, never taller than a third of the window. */
+.wn-shot { margin: 0; display: flex; justify-content: center; border-radius: 12px; overflow: hidden; background: #0e0d0c; box-shadow: 0 0 0 1px var(--line); }
+.wn-shot img { display: block; max-width: 100%; max-height: 260px; width: auto; height: auto; }
+.wn-rest .wn-shot { margin-top: 10px; border-radius: 10px; max-width: 420px; }
+.wn-rest .wn-shot img { max-height: 200px; }
 
 .wn-rest h3 { margin: 0 0 6px; font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
 .wn-rest ol { list-style: none; margin: 0; padding: 0; }

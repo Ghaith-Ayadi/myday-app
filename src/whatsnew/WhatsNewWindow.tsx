@@ -5,7 +5,7 @@
  */
 import "@fontsource/bricolage-grotesque/latin-500.css";
 import "@fontsource/bricolage-grotesque/latin-600.css";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { md } from "../md/api";
 import { MydayMark } from "../md/ui";
 import { CTA_ACTIONS, notesFor, RELEASES_URL, type Point, type PointKind, type Release } from "./notes";
@@ -38,6 +38,44 @@ function Cta({ p, small }: { p: Point; small?: boolean }) {
     <button className={`wn-cta${small ? " sm" : ""}`} onClick={run} disabled={state === "busy"}>
       {state === "error" ? "Try again" : label} <span aria-hidden="true">→</span>
     </button>
+  );
+}
+
+/** A point's text, three lines at most, with "Read more" when there is more (Ayadi, Dec 10). */
+function Body({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const check = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, open]);
+  return (
+    <>
+      <p ref={ref} className={`wn-body${open ? "" : " clamp"}`}>
+        {text}
+      </p>
+      {long && !open && (
+        <button className="wn-more" onClick={() => setOpen(true)}>
+          Read more
+        </button>
+      )}
+    </>
+  );
+}
+
+/** A point's screenshot, when it has one. */
+function Shot({ p }: { p: Point }) {
+  if (!p.imageUrl) return null;
+  return (
+    <figure className="wn-shot">
+      <img src={p.imageUrl} alt={p.image_alt ?? ""} loading="lazy" />
+    </figure>
   );
 }
 
@@ -91,13 +129,13 @@ export default function WhatsNewWindow() {
         <ol className="wn-lead">
           {lead.map((p, i) => (
             <li key={p.title} style={{ ["--i" as string]: i }}>
-              <span className="wn-n">{String(i + 1).padStart(2, "0")}</span>
               <div>
                 <span className={`wn-kind ${p.kind}`}>{KIND[p.kind]}</span>
                 <h2>{p.title}</h2>
-                <p>{p.body}</p>
+                <Body text={p.body} />
                 <Cta p={p} />
               </div>
+              <Shot p={p} />
             </li>
           ))}
         </ol>
@@ -113,8 +151,9 @@ export default function WhatsNewWindow() {
                     <h4>
                       {p.title} <span className={`wn-kind sm ${p.kind}`}>{KIND[p.kind]}</span>
                     </h4>
-                    <p>{p.body}</p>
+                    <Body text={p.body} />
                     <Cta p={p} small />
+                    <Shot p={p} />
                   </div>
                 </li>
               ))}

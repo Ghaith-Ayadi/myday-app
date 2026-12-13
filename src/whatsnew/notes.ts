@@ -15,7 +15,8 @@ export type PointKind = "new" | "better" | "fixed";
  *  connect Claude, or open What MyDay reads to allow the permissions MyDay is missing. */
 export type CtaAction = "find-projects" | "backfill" | "connect-mcp" | "permissions";
 export const CTA_ACTIONS: CtaAction[] = ["find-projects", "backfill", "connect-mcp", "permissions"];
-export type Point = { kind: PointKind; short: string; title: string; body: string; cta?: { label: string; action: CtaAction } };
+/** `image` names a screenshot in ./media shown with the point; `imageUrl` is filled in by notesFor. */
+export type Point = { kind: PointKind; short: string; title: string; body: string; image?: string; image_alt?: string; imageUrl?: string | null; cta?: { label: string; action: CtaAction } };
 export type Notes = { image?: string; image_alt?: string; date?: string; points: Point[] };
 export type Release = Notes & { version: string; label: string; imageUrl: string | null };
 const pkgVersion = Object.values(import.meta.glob<string>("../../package.json", { eager: true, import: "version" }))[0] ?? "";
@@ -25,7 +26,8 @@ export function notesFor(version: string): Release | null {
   const n = files[`./notes/${version}.json`];
   if (!n || !n.points?.length) return null;
   const imageUrl = n.image ? (media[`./media/${n.image}`] ?? null) : null;
-  return { ...n, version, label: version === "next" ? nextVersion(pkgVersion) : version, imageUrl };
+  const points = n.points.map((p) => (p.image ? { ...p, imageUrl: media[`./media/${p.image}`] ?? null } : p));
+  return { ...n, points, version, label: version === "next" ? nextVersion(pkgVersion) : version, imageUrl };
 }
 
 /** The notes still being written are shown as the next patch version (1.0.7 -> 1.0.8). */

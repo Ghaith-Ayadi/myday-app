@@ -164,6 +164,8 @@ export function SettingsPage({ place, unsure, onQuickCheck }: { place: Place | n
   return (
     <div className="m-set mset">
       <aside className="m-set-side">
+        {/* MyDay is in beta: said here, above the title, not in the top bar (Ayadi, Dec 11). */}
+        <span className="m-set-beta">Beta</span>
         <h1 className="m-set-title">Settings</h1>
         <div className="m-set-search">
           <Glyph d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm3.3 7.8 3.2 3.2" />

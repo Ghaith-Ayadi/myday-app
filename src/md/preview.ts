@@ -445,6 +445,7 @@ function buildDay(date: string): DayView {
       kind: g.kind,
       category: main,
       project,
+      projects: main === "work" ? [...projMs].sort((a, b) => b[1] - a[1]) : [],
       start: cs,
       end: ce,
       part: g.part,
@@ -683,6 +684,18 @@ export const preview = {
         score: (1 - w.conf) * ((w.end - w.start) / MIN),
       }));
     void force;
+    // One of each rule card too (made up), so the preview shows every kind Quick check asks.
+    const t0 = dateStart(date) + 10 * HOUR;
+    const rq = (key: string, app: string, bundle: string, title: string, minutes: number, extra: Partial<Question>): Question => ({
+      key, window_ids: [], start: t0, end: t0 + minutes * MIN, label: title, app, bundle_id: bundle, domain: null, title, minutes,
+      current: { category: "work", project: null }, confidence: 0.5, why: "", options: [], score: 0, ...extra,
+    });
+    const rules = [
+      rq("repo:/Users/you/code/acme-site", "Terminal", "com.apple.Terminal", "Repo acme-site is project ...", 48, { repo: "/Users/you/code/acme-site", why: "No project's name, rule or folder matches this repo." }),
+      rq("account:notion.id|Acme Team", "Notion", "notion.id", "Acme Team", 27, { options: [{ category: "work", project: "Fernhill" }, { category: "work", project: "Acme" }, { category: "work", project: "Learning" }], why: "First time MyDay sees this workspace." }),
+      rq("link2:Website refresh|/Users/you/code/acme-site", "Claude", "com.anthropic.claudefordesktop", "Website refresh", 37, { label: "Claude project 'Website refresh' is repo acme-site?", repo: "/Users/you/code/acme-site", current: { category: "work", project: "Acme" }, why: "This repo was used with this Claude project far more than any other" }),
+    ].filter((q) => !state.skipped.has(q.key));
+    qs.push(...rules);
     return { mode: "evening", questions: qs, always: Object.fromEntries(qs.map((q) => [q.key, q.domain ?? q.app])), date };
   },
   contributeDeck(n: number): ContribDeck {
@@ -734,7 +747,7 @@ export const preview = {
       catalog_size: 412,
       migrated_from_uptime: true,
       device_id: "mac-1",
-      self_built: true,
+      self_built: new URLSearchParams(location.search).get("built") !== "0",
       support_asked: !!g("support_asked"),
       // The preview "pairs" an iPhone a few seconds after the pairing code is first shown.
       phone_paired: state.pairAt > 0 && Date.now() > state.pairAt,

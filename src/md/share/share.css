@@ -40,8 +40,8 @@
 .mds-tog { display: inline-flex; align-items: center; gap: 9px; border: 1px solid #2a2b2e; background: #17181a; border-radius: 999px; padding: 8px 14px 8px 8px; font-size: 13px; font-weight: 500; }
 .mds-knob { position: relative; width: 30px; height: 18px; border-radius: 9px; background: #3a3b3e; transition: background .18s; flex: none; }
 .mds-knob::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #ececea; transition: transform .18s; }
-.mds-tog.on { border-color: #5b93ee; color: #fff; }
-.mds-tog.on .mds-knob { background: #5b93ee; }
+.mds-tog.on { border-color: #ff6a1a; color: #fff; }
+.mds-tog.on .mds-knob { background: #ff6a1a; }
 .mds-tog.on .mds-knob::after { transform: translateX(12px); }
 
 .mds-actions { display: flex; gap: 10px; padding: 0 16px; justify-content: center; }
@@ -49,4 +49,14 @@
 .mds-btn.primary { background: #ececea; color: #0e0f10 !important; border-color: #ececea; }
 .mds-btn:disabled { opacity: .5; cursor: default; }
 .mds-foot { text-align: center; font-size: 12px; color: #9a9ca0; padding: 10px 24px 0; min-height: 30px; line-height: 1.4; }
-.mds-share button:focus-visible { outline: 2px solid #5b93ee; outline-offset: 3px; }
+.mds-share button:focus-visible { outline: 2px solid #ff6a1a; outline-offset: 3px; }
+
+/* Where it's going: picks the words, and on the Mac the button. */
+.mds-nets { display: flex; justify-content: center; gap: 4px; margin: 0 auto 10px; padding: 3px; border-radius: 999px; background: #17181a; border: 1px solid #2a2b2e; width: max-content; max-width: calc(100% - 32px); }
+.mds-nets { overflow-x: auto; scrollbar-width: none }
+.mds-nets button { flex: none; border: 0; background: none; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 500; color: #9a9ca0 !important; }
+.mds-nets button.on { background: #ececea; color: #0e0f10 !important; }
+.mds-cap { display: block; padding: 0 16px 12px; max-width: 520px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.mds-cap textarea { width: 100%; box-sizing: border-box; resize: none; border: 1px solid #2a2b2e; background: #131416; color: #ececea; border-radius: 12px; padding: 9px 12px; font: 13px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
+.mds-cap textarea:focus { outline: none; border-color: #ff6a1a; }
+.mds-btn.primary { background: #ff6a1a; border-color: #ff6a1a; color: #0e0f10 !important; }

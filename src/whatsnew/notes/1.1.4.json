@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-13",
+  "points": [
+    {
+      "kind": "new",
+      "short": "Share your day",
+      "title": "Share is back",
+      "body": "The Share button is back at the top, next to the day. Pick a style, pick where it goes (X, LinkedIn, Instagram, Reddit), and MyDay writes the post for you. The picture shows only categories and times unless you switch on more, and it's drawn on this Mac."
+    },
+    {
+      "kind": "fixed",
+      "short": "Netflix in a loading tab",
+      "title": "Sites known by their tab title",
+      "body": "When Chrome or Safari doesn't give MyDay a web address (a page still loading), a tab titled with a site MyDay knows, like “Netflix” or “Home - Netflix”, now counts as that site instead of landing in Unsorted. It's fairly sure, not sure, since the address is the stronger clue."
+    },
+    {
+      "kind": "fixed",
+      "short": "Short work no longer vanishes",
+      "title": "The day strip keeps short work",
+      "body": "The strip across the top of Home used to round your day to 10-minute slots, so 20 minutes of work squeezed between two bits of Netflix could disappear into Play. Stretches now keep their real start and end, and only true blips of a minute or two get smoothed over."
+    },
+    {
+      "kind": "better",
+      "short": "A new Quick check",
+      "title": "Quick check, redrawn",
+      "body": "Quick check is now a page of its own, sized to your window with nothing to scroll. On the left, the session's title, app and time, a big screenshot with the frames around it and a bar to scrub through all of them. On the right, the question and tabs for Work, Play, People and Other, with “Always for …” inside. Skip and Save stay in the same place on every card, you can step back to any card to change an answer, and the end shows where your time went and what MyDay learned."
+    }
+  ]
+}

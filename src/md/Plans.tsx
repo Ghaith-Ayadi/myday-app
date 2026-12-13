@@ -71,7 +71,7 @@ export function HL({ children }: { children: React.ReactNode }) {
 function BuildTerminal() {
   const lines = [
     ["$", "gh repo clone Ghaith-Ayadi/myday-app"],
-    ["$", "cd Myday && npm i"],
+    ["$", "cd myday-app && npm i"],
     ["$", "npm run app:build"],
     ["✓", "MyDay.app built. Free forever."],
   ];

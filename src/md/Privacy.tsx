@@ -10,7 +10,7 @@ const DAY_MS = 86_400_000;
 /** How many times the main window has opened today on this Mac, counting this one (kept in
  *  localStorage as "YYYY-MM-DD:n", bumped once per load). */
 let opens: number | null = null;
-function opensToday() {
+export function opensToday() {
   if (opens != null) return opens;
   const d = new Date();
   const today = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;

@@ -1,9 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { md, type CategoryDef, type ProjectInfo, type Question, type QuestionAbout, type QuickCheckView, type Shot } from "./api";
 import { cleanTitle } from "./titles";
 import { DeckCard, answerText, projectNames, type DeckAnswer, type DeckData } from "./DeckCard";
 import { Lightbox } from "./Shots";
-import { ChevronIcon, ExpandIcon, errText, fmtDur, hhmm, localDate, optimistic, span } from "./ui";
+import { catColor, catName, ChevronIcon, ExpandIcon, errText, fmtDur, hhmm, localDate, optimistic, span } from "./ui";
+import { AppLogo, SiteIcon } from "./logos";
+import { K, QcCard, accountOf as qcAccountOf, folderName, isRuleKind, qcKind, qcTitle, type QcBlock } from "./QcCard";
+
+/**
+ * `?rehearse` in a browser preview (or against `myday --dev-api`): answers are only listed, never
+ * saved, and Reset deals the same cards again. For trying the cards on real questions.
+ */
+const REHEARSE = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("rehearse");
 
 export { answerText };
 
@@ -228,7 +236,7 @@ function ShotStrip({ shots, shotCtl, onOpenShot }: { shots: Shot[] | undefined; 
 }
 
 /** Quick check: one unsure block at a time in the same card as "I want to contribute more". Mac modal and phone sheet share it. */
-export function QuickCheckDeck({
+function PhoneDeck({
   cats,
   projects,
   initial,
@@ -248,6 +256,9 @@ export function QuickCheckDeck({
   onCount?: (n: number) => void;
 }) {
   const [view, setView] = useState<QuickCheckView | null>(initial);
+  const dealt = useRef<QuickCheckView | null>(initial);
+  if (!dealt.current && view) dealt.current = view;
+  const [, setLog] = useState<string[]>([]);
   const left = view?.questions.length;
   const onCountRef = useRef(onCount);
   onCountRef.current = onCount;
@@ -297,7 +308,7 @@ export function QuickCheckDeck({
     let alive = true;
     for (const x of [q, nextQ]) {
       if (!x || shotsBy[qid(x)]) continue;
-      if (isLinkQ(x) || isAccountQ(x)) {
+      if (isLinkQ(x) || isAccountQ(x) || isRepoQ(x)) {
         setShotsBy((m) => ({ ...m, [qid(x)]: [] }));
         continue;
       }
@@ -319,13 +330,15 @@ export function QuickCheckDeck({
 
   /** The card is already gone; the save runs behind it, and a failure brings the card back. */
   const settle = useCallback(
-    (done: Question, save: () => Promise<unknown>) =>
+    (done: Question, save: () => Promise<unknown>, said?: string) =>
       optimistic(
         () => {
           next();
           setAnswered((n) => n + 1);
+          if (said) setLog((l) => [...l, said]);
         },
         async () => {
+          if (REHEARSE) return;
           await save();
           onChanged();
         },
@@ -342,7 +355,8 @@ export function QuickCheckDeck({
   /** Skip and Can't tell: the block keeps its label and is not asked again today. Best effort. */
   const skip = useCallback(() => {
     if (!q) return;
-    void md.quickCheckSkip(q.key, q.start).catch(() => undefined);
+    if (!REHEARSE) void md.quickCheckSkip(q.key, q.start).catch(() => undefined);
+    setLog((l) => [...l, `Skipped: ${q.repo && isRepoQ(q) ? q.repo.split("/").filter(Boolean).pop() : (q.title ?? q.label)}`]);
     next();
   }, [q, next]);
 
@@ -360,7 +374,7 @@ export function QuickCheckDeck({
     if (id === "skip") return skip();
     if (isLinkQ(q)) {
       const yes = id === "link-yes";
-      return settle(q, () => md.quickCheckLink(q.title ?? q.key.slice(6).split("|")[0], yes ? (q.repo ?? "") : "", yes ? undefined : (q.repo ?? undefined)));
+      return settle(q, () => md.quickCheckLink(q.title ?? q.key.slice(6).split("|")[0], yes ? (q.repo ?? "") : "", yes ? undefined : (q.repo ?? undefined)), `${q.label} ${yes ? "Yes, one thing" : "No, unrelated"}`);
     }
     const project = id === "typed" ? (typed ?? "").trim() : id.startsWith("p:") ? id.slice(2) : null;
     if (isProjectQ(q)) {
@@ -373,11 +387,11 @@ export function QuickCheckDeck({
     if (isAccountQ(q)) {
       if (id !== "mixed" && !project) return;
       const acct = accountOf(q);
-      return settle(q, () => md.quickCheckAccount(acct.bundle, acct.name, id === "mixed" ? null : project));
+      return settle(q, () => md.quickCheckAccount(acct.bundle, acct.name, id === "mixed" ? null : project), `${acct.name}: ${id === "mixed" ? "Mixed" : project}`);
     }
     if (isRepoQ(q) && q.repo && project) {
       const repo = q.repo;
-      return settle(q, () => md.quickCheckRepo(repo, project));
+      return settle(q, () => md.quickCheckRepo(repo, project), `${repo.split("/").filter(Boolean).pop()}: ${project}`);
     }
   };
 
@@ -420,6 +434,7 @@ export function QuickCheckDeck({
 
   if (!view) return <div className="m-empty">{err ?? "Loading..."}</div>;
   const blockQ = !!q && ruleable(q);
+
   return (
     <div className={`m-qc ${mobile ? "mobile" : ""}`}>
       <div className="who">
@@ -514,6 +529,439 @@ export function QuickCheckModal(p: { cats: CategoryDef[]; projects: ProjectInfo[
     <div className="m-modal-scrim" onMouseDown={(e) => e.target === e.currentTarget && p.onClose()}>
       <div className="m-modal m-qc-modal" role="dialog" aria-modal="true" aria-label="Quick check" ref={card} tabIndex={-1}>
         <QuickCheckDeck {...p} />
+      </div>
+    </div>
+  );
+}
+
+type DeckProps = Parameters<typeof PhoneDeck>[0];
+
+/** Quick check: the phone keeps the older DeckCard; the Mac gets the Dec 12 cards (QcCard). */
+export function QuickCheckDeck(p: DeckProps) {
+  return p.mobile ? <PhoneDeck {...p} /> : <MacDeck {...p} />;
+}
+
+/** What a card was answered with, for coming back to it and for the summary. */
+type Done = { said: string; category: string | null; project: string | null; minutes: number; rule?: boolean; skipped?: boolean };
+
+const qid = (x: Question) => `${x.key}@${x.start}`;
+
+/** The two-column card's measures (see qc.css): right column, gap, card padding both sides. */
+const RIGHT_W = 460;
+const GAP = 28;
+const PAD2 = 40;
+/** Height the left column spends on everything but the big screenshot. */
+const LEFT_CHROME = 252;
+/** Until a screenshot has loaded: the shape MyDay saves a MacBook screen at (1600 x 1000). */
+const SHOT_RATIO = 1.6;
+
+/**
+ * The Mac deck. All cards stay dealt: you can step back and forth above Skip and Save (or Shift ← →),
+ * and an answer moves on to the next card still open. The whole deck fits the window, so the
+ * page never scrolls and the action bar is in the same place on every card.
+ */
+function MacDeck({ cats, projects, initial, onChanged, onClose, onCount }: DeckProps) {
+  const [view, setView] = useState<QuickCheckView | null>(initial);
+  const dealt = useRef<QuickCheckView | null>(initial);
+  if (!dealt.current && view) dealt.current = view;
+  const [err, setErr] = useState<string | null>(null);
+  const [idx, setIdx] = useState(0);
+  const [done, setDone] = useState<Record<string, Done>>({});
+  const [always, setAlways] = useState(false);
+  const [shotsBy, setShotsBy] = useState<Record<string, Shot[]>>({});
+  const [lb, setLb] = useState<{ list: Shot[]; i: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (initial) return;
+    let alive = true;
+    md.quickCheck(true)
+      .then((v) => alive && setView(v))
+      .catch((e) => alive && setErr(errText(e)));
+    return () => {
+      alive = false;
+    };
+  }, [initial]);
+
+  // The deck takes the window's height below the top bar: no page scroll, the bar never moves.
+  useLayoutEffect(() => {
+    // The screenshot shape, taken from the first full screenshot that loads and then kept: frames
+    // differ (a video full screen, a window), and the card must not change width under you.
+    let shape = 0;
+    const fit = () => {
+      const el = root.current;
+      if (!el) return;
+      const page = el.closest(".hxa-checkpage") as HTMLElement | null;
+      if (!page) return;
+      // Offsets, not the bounding box: the page rises in with a transform, which would throw this off.
+      let top = 0;
+      for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+      const pad = parseFloat(getComputedStyle(page).paddingBottom) || 0;
+      const h = Math.max(520, window.innerHeight - top - pad - 30);
+      el.style.setProperty("--qc-h", `${h}px`);
+      // The left column is as wide as the screenshot is at the height it gets, so the big
+      // screenshot has no bars at its sides or above it. The height doesn't depend on the width
+      // (title lines, small frames and scrub bar are fixed), so one measure is enough. Cards with
+      // no screenshot keep the width, so the buttons stay put.
+      const room = page.clientWidth - RIGHT_W - GAP - PAD2;
+      const big = el.querySelector(".qc-big") as HTMLElement | null;
+      const img = big?.querySelector("img") as HTMLImageElement | null;
+      if (!shape && img?.naturalWidth && img.naturalWidth >= 1000) shape = img.naturalWidth / img.naturalHeight;
+      const ratio = shape || SHOT_RATIO;
+      if (!big && el.style.getPropertyValue("--qc-lw")) return;
+      const bigH = big ? big.clientHeight : h - LEFT_CHROME;
+      const lw = Math.round(Math.max(420, Math.min(room, bigH * ratio + 2)));
+      el.style.setProperty("--qc-lw", `${lw}px`);
+      el.style.maxWidth = `${lw + RIGHT_W + GAP + PAD2}px`;
+    };
+    fit();
+    const el = root.current;
+    window.addEventListener("resize", fit);
+    // Again once the first full screenshot loads: its shape sets the width, once.
+    const onLoad = () => {
+      if (!shape) fit();
+    };
+    el?.addEventListener("load", onLoad, true);
+    return () => {
+      window.removeEventListener("resize", fit);
+      el?.removeEventListener("load", onLoad, true);
+    };
+  }, [view != null]);
+
+  const qs = view?.questions ?? [];
+  const q = idx < qs.length ? qs[idx] : undefined;
+  const open = qs.filter((x) => !done[qid(x)]).length;
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
+  useEffect(() => {
+    if (view) onCountRef.current?.(open);
+  }, [open, view]);
+
+  const ruleable = (x: Question) => isBlockQ(x) && (!isProjectQ(x) || !!view?.about?.[x.key]?.narrow);
+  const qKey = q ? qid(q) : null;
+  // A Claude project is one body of work: its card starts with the rule on.
+  useEffect(() => {
+    setAlways(!!(q && isProjectQ(q) && view?.about?.[q.key]?.claude_project));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qKey]);
+
+  // Screenshots for this card and the next.
+  useEffect(() => {
+    let alive = true;
+    for (const x of [q, qs[idx + 1]]) {
+      if (!x || shotsBy[qid(x)]) continue;
+      if (!isBlockQ(x)) {
+        setShotsBy((m) => ({ ...m, [qid(x)]: [] }));
+        continue;
+      }
+      md.screenshots(x.start, x.end)
+        .then((all) => alive && setShotsBy((m) => ({ ...m, [qid(x)]: shotsOf(all, x) })))
+        .catch(() => alive && setShotsBy((m) => ({ ...m, [qid(x)]: [] })));
+    }
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qKey, qs.length]);
+
+  /** The next card still open after i (wrapping round), or the summary when none is. */
+  const after = (i: number, d: Record<string, Done>) => {
+    for (let k = 1; k <= qs.length; k++) {
+      const j = (i + k) % qs.length;
+      if (!d[qid(qs[j])]) return j;
+    }
+    return qs.length;
+  };
+
+  /** The card moves on at once; the save runs behind it, and a failure brings the card back. */
+  const record = (x: Question, at: number, entry: Done, save?: () => Promise<unknown>) => {
+    const key = qid(x);
+    const nd = { ...done, [key]: entry };
+    setDone(nd);
+    setIdx(after(at, nd));
+    setErr(null);
+    if (!save || REHEARSE) return;
+    save()
+      .then(() => onChanged())
+      .catch((e) => {
+        setDone((d) => {
+          const c = { ...d };
+          delete c[key];
+          return c;
+        });
+        setIdx(at);
+        setErr(`Could not save that answer. ${errText(e)}`);
+      });
+  };
+
+  /** Skip: the block keeps its label and is not asked again today. Best effort. */
+  const skip = () => {
+    if (!q) return;
+    if (!REHEARSE) void md.quickCheckSkip(q.key, q.start).catch(() => undefined);
+    record(q, idx, { said: "Skipped", category: null, project: null, minutes: 0, skipped: true });
+  };
+
+  /** A Right, Wrong, People or tab answer on a time card. */
+  const block = (a: QcBlock) => {
+    if (!q) return;
+    const rule = always && ruleable(q);
+    const said = a.people ? `People, on ${answerText({ category: a.category, project: a.project }, cats)}` : answerText({ category: a.category, project: a.project }, cats);
+    record(q, idx, { said, category: a.people ? "people" : a.category, project: a.project, minutes: q.minutes, rule }, () => saveBlockAnswer(q, a, rule));
+  };
+
+  /** A choice on a link, repo or account card. */
+  const choose = (id: string, typed?: string) => {
+    if (!q) return;
+    if (isLinkQ(q)) {
+      const yes = id === "link-yes";
+      return record(q, idx, { said: yes ? "Same work" : "Unrelated", category: yes ? "work" : null, project: q.current.project ?? null, minutes: 0, rule: yes }, () =>
+        md.quickCheckLink(q.title ?? q.key.slice(6).split("|")[0], yes ? (q.repo ?? "") : "", yes ? undefined : (q.repo ?? undefined)),
+      );
+    }
+    const project = id === "typed" ? (typed ?? "").trim() : id.startsWith("p:") ? id.slice(2) : null;
+    if (isAccountQ(q)) {
+      if (id !== "mixed" && !project) return;
+      const acct = accountOf(q);
+      return record(q, idx, { said: id === "mixed" ? "Mixed" : project!, category: id === "mixed" ? null : "work", project, minutes: 0, rule: true }, () => md.quickCheckAccount(acct.bundle, acct.name, id === "mixed" ? null : project));
+    }
+    if (isRepoQ(q) && q.repo && project) {
+      const repo = q.repo;
+      return record(q, idx, { said: project, category: "work", project, minutes: 0, rule: true }, () => md.quickCheckRepo(repo, project));
+    }
+  };
+
+  const reset = () => {
+    if (!dealt.current) return;
+    setView(dealt.current);
+    setIdx(0);
+    setDone({});
+    setErr(null);
+  };
+
+  // Deck keys: Shift ← → between cards; on the summary Enter is Done and Escape closes.
+  const keyFn = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keyFn.current = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".m-lightbox")) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    let took = true;
+    if (e.shiftKey && e.key === "ArrowLeft") setIdx((i) => Math.max(0, i - 1));
+    else if (e.shiftKey && e.key === "ArrowRight") setIdx((i) => Math.min(qs.length, i + 1));
+    else if (!q && e.key === "Escape") onClose();
+    else if (!q && e.key === "Enter" && t?.tagName !== "BUTTON") onClose();
+    else if (!q && REHEARSE && (e.key === "r" || e.key === "R")) reset();
+    else took = false;
+    if (took) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keyFn.current(e);
+    window.addEventListener("keydown", h, true);
+    return () => window.removeEventListener("keydown", h, true);
+  }, []);
+
+  if (!view) return <div className="m-empty">{err ?? "Loading..."}</div>;
+  const kindLabel = q ? (isRuleKind(qcKind(q)) ? "Teach MyDay" : "Quick check") : "Quick check";
+
+  const stepper = (
+    <>
+      <button type="button" className="qc-nav" disabled={idx <= 0} onClick={() => setIdx((i) => Math.max(0, i - 1))} aria-label="Previous card" title="Previous card (Shift ←)">
+        <ChevronIcon dir="left" size={16} />
+      </button>
+      <span className="qc-count">{q ? `${kindLabel} · ${idx + 1} of ${qs.length}` : qs.length ? "Summary" : "Quick check"}</span>
+      <button type="button" className="qc-nav" disabled={idx >= qs.length} onClick={() => setIdx((i) => Math.min(qs.length, i + 1))} aria-label="Next card" title="Next card (Shift →)">
+        <ChevronIcon dir="right" size={16} />
+      </button>
+    </>
+  );
+  const dotsEl = (
+    <span className="qc-dots">
+      {qs.length <= 40 &&
+        qs.map((x, i) => {
+          const d = done[qid(x)];
+          return <button key={qid(x)} type="button" className={`${d ? (d.skipped ? "skip" : "done") : ""}${i === idx ? " cur" : ""}`} onClick={() => setIdx(i)} aria-label={`Card ${i + 1}${d ? `, ${d.said}` : ""}`} />;
+        })}
+    </span>
+  );
+  // The card arrows sit just above Skip and Save.
+  const nav = (
+    <div className="qc-navrow">
+      {stepper}
+      {dotsEl}
+    </div>
+  );
+
+  return (
+    <div className="qc fit two" ref={root}>
+      {q ? (
+        <QcCard
+          key={qid(q)}
+          q={q}
+          cats={cats}
+          projects={projects}
+          about={view.about?.[q.key]}
+          prev={done[qid(q)] && !done[qid(q)].skipped ? done[qid(q)].said : null}
+          ruleSubject={ruleable(q) ? (view.always[q.key] ?? q.domain ?? q.app) : null}
+          always={always}
+          setAlways={setAlways}
+          shots={shotsBy[qid(q)]}
+          onOpenShot={(list, i) => setLb({ list, i })}
+          onBlock={block}
+          onChoose={choose}
+          onSkip={skip}
+          onClose={onClose}
+          nav={nav}
+        />
+      ) : (
+        <Summary qs={qs} done={done} cats={cats} about={view.about} nav={nav} onOpen={setIdx} onAgain={reset} onClose={onClose} />
+      )}
+      {err && <div className="qc-err">{err}</div>}
+      {lb && (
+        <Lightbox
+          shots={lb.list}
+          index={lb.i}
+          onClose={() => setLb(null)}
+          onDeleted={(p) => {
+            setShotsBy((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.filter((x) => x.path !== p)])));
+            setLb((l) => (l ? { ...l, list: l.list.filter((x) => x.path !== p) } : l));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The end of the deck: what you placed, where it went, what MyDay learned, and every card again
+ * with its answer (click one to change it).
+ */
+function Summary({ qs, done, cats, about, nav, onOpen, onAgain, onClose }: { qs: Question[]; done: Record<string, Done>; cats: CategoryDef[]; about?: Record<string, QuestionAbout>; nav: React.ReactNode; onOpen: (i: number) => void; onAgain: () => void; onClose: () => void }) {
+  if (!qs.length) {
+    return (
+      <div className="qc-card qc-sum empty">
+        <div className="qc-sum-hd">
+          <h2>Nothing to ask</h2>
+          <p>Every block today has a label MyDay is sure of.</p>
+        </div>
+        {nav}
+        <div className="qc-actions">
+          <span />
+          <div className="qc-acts-r">
+            <button type="button" className="qc-b act primary" onClick={onClose}>
+              Done
+              <K k="↵" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const entries = qs.map((x) => done[qid(x)]);
+  const answered = entries.filter((d) => d && !d.skipped).length;
+  const skipped = entries.filter((d) => d?.skipped).length;
+  const left = qs.length - answered - skipped;
+  const rules = entries.filter((d) => d?.rule).length;
+  const byCat = new Map<string, number>();
+  for (const d of entries) if (d && !d.skipped && d.category && d.minutes) byCat.set(d.category, (byCat.get(d.category) ?? 0) + d.minutes);
+  const placed = [...byCat.values()].reduce((a, b) => a + b, 0);
+  const cats2 = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+  const firstOpen = qs.findIndex((x) => !done[qid(x)]);
+  const title = left ? `${left} still open` : answered ? "Your day is sorted" : "Skipped for now";
+  const sub = REHEARSE
+    ? "Rehearsal: nothing was saved. Reset deals the cards again."
+    : left
+      ? "Answered cards are saved. The open ones wait for the next Quick check."
+      : answered
+        ? "Saved. Each answer teaches MyDay, so tomorrow asks less."
+        : "Skipped blocks keep their current label.";
+  return (
+    <div className="qc-card qc-sum">
+      <div className="qc-sum-hd">
+        <h2>{title}</h2>
+        <p>{sub}</p>
+      </div>
+      <div className="qc-stats">
+        <div className="qc-stat">
+          <b>{answered}</b>
+          <span>of {qs.length} answered</span>
+        </div>
+        <div className="qc-stat">
+          <b>{placed ? fmtDur(placed * 60_000) : "0m"}</b>
+          <span>of time placed</span>
+        </div>
+        <div className="qc-stat">
+          <b>{rules}</b>
+          <span>{rules === 1 ? "rule learned" : "rules learned"}</span>
+        </div>
+        <div className="qc-stat">
+          <b>{skipped}</b>
+          <span>skipped</span>
+        </div>
+      </div>
+      {placed > 0 && (
+        <div className="qc-where">
+          <div className="qc-catbar" aria-hidden="true">
+            {cats2.map(([c, m]) => (
+              <i key={c} style={{ flexGrow: m, background: catColor(c, cats) }} />
+            ))}
+          </div>
+          <div className="qc-legend">
+            {cats2.map(([c, m]) => (
+              <span key={c}>
+                <i style={{ background: catColor(c, cats) }} />
+                {catName(c, cats)} <b>{fmtDur(m * 60_000)}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="qc-sum-list" role="list">
+        {qs.map((x, i) => {
+          const d = done[qid(x)];
+          const color = d?.category ? catColor(d.category, cats) : "var(--q-line2)";
+          return (
+            <button key={qid(x)} type="button" role="listitem" className={`qc-sum-row${d ? "" : " open"}`} onClick={() => onOpen(i)}>
+              <span className="ic">{x.domain ? <SiteIcon domain={x.domain} size={20} /> : <AppLogo bundle={isAccountQ(x) ? qcAccountOf(x).bundle : x.bundle_id} size={20} title={x.app} />}</span>
+              <span className="ti">
+                {isRepoQ(x) ? folderName(x.repo ?? x.label) : qcTitle(x, about?.[x.key])}
+                <small>
+                  {isBlockQ(x) ? `${x.domain ?? x.app} · ${hhmm(x.start)} → ${hhmm(x.end)}` : isLinkQ(x) ? "Claude project and code folder" : isRepoQ(x) ? "Code folder" : "Account"}
+                </small>
+              </span>
+              <span className="du">{isBlockQ(x) ? fmtDur(x.minutes * 60_000) : ""}</span>
+              <span className={`chip${d?.skipped ? " skip" : ""}${d ? "" : " open"}`} style={{ ["--c" as string]: color }}>
+                <i />
+                {d ? d.said : "Not answered"}
+                {d?.rule && <em>rule</em>}
+              </span>
+              <span className="chg">{d ? "Change" : "Answer"}</span>
+            </button>
+          );
+        })}
+      </div>
+      {nav}
+      <div className="qc-actions">
+        {REHEARSE ? (
+          <button type="button" className="qc-b act" onClick={onAgain}>
+            Deal again
+            <K k="R" />
+          </button>
+        ) : (
+          <span />
+        )}
+        <div className="qc-acts-r">
+          {left > 0 && firstOpen >= 0 && (
+            <button type="button" className="qc-b act" onClick={() => onOpen(firstOpen)}>
+              Answer the rest
+            </button>
+          )}
+          <button type="button" className="qc-b act primary" onClick={onClose}>
+            Done
+            <K k="↵" />
+          </button>
+        </div>
       </div>
     </div>
   );

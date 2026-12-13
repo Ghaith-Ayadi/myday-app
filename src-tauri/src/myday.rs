@@ -4379,4 +4379,32 @@ mod source_tests {
         assert_eq!(json["sorted_at"], serde_json::json!(now - 3 * MIN));
         assert_eq!(json["sources"][0]["kind"], "computer");
     }
+
+    #[test]
+    #[ignore]
+    fn zz_replay_day() {
+        use super::*;
+        use chrono::TimeZone;
+        let path = std::env::var("MYDAY_REPLAY_DB").unwrap();
+        let date = std::env::var("MYDAY_REPLAY_DATE").unwrap();
+        let conn = Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let now: i64 = std::env::var("MYDAY_REPLAY_NOW").unwrap().parse().unwrap();
+        let d = build_day(&conn, &date, now).unwrap();
+        // MYDAY_REPLAY_FROM / _TO (ms): also print each window in that range with its label.
+        if let (Ok(from), Ok(to)) = (std::env::var("MYDAY_REPLAY_FROM"), std::env::var("MYDAY_REPLAY_TO")) {
+            let (from, to): (i64, i64) = (from.parse().unwrap(), to.parse().unwrap());
+            let (start, end) = day_bounds(&date).unwrap();
+            let parts = day_parts(&conn, start, end).unwrap();
+            let mut ws: Vec<&Labeled> = parts.windows.iter().filter(|l| l.window.end > from && l.window.start < to).collect();
+            ws.sort_by_key(|l| l.window.start);
+            for l in ws {
+                let rung = l.label.trace.iter().find(|t| t.rung.starts_with("project: ")).map(|t| t.rung.clone()).unwrap_or_default();
+                println!("WIN {} {:>4}s {} | {} | {:?} | {} | proj {:?} evid {:?} | {:?} {}", chrono::Local.timestamp_millis_opt(l.window.start).unwrap().format("%H:%M:%S"), l.window.ms() / 1000, l.window.id, l.window.app_name, l.window.title.as_deref().unwrap_or(""), l.label.category, l.label.project, l.label.evidenced_project(), l.label.source, rung);
+            }
+        }
+        for c in &d.day.cards {
+            let tops: Vec<String> = c.top.iter().map(|t| format!("{}[{}]{}", t.label, t.project.clone().unwrap_or_default(), t.ms / 60000)).collect();
+            println!("REPLAY {} - {} {:?} {} | {:?} | {}", chrono::Local.timestamp_millis_opt(c.start).unwrap().format("%H:%M"), chrono::Local.timestamp_millis_opt(c.end).unwrap().format("%H:%M"), c.kind, c.name, c.project, tops.join(", "));
+        }
+    }
 }

@@ -851,3 +851,20 @@ html.m-page body { overflow-x: hidden; }
 /* With the lanes open, "Hide the lanes" floats over the right end of the last lane (Ayadi, Dec 10). */
 .hxa-band.open .hxa-expand { top: auto; bottom: 3px; }
 .hxa-band.open .hxa-expand::before { display: none; }
+
+/* A work block with more than one project: "Work 3h 30m" over a chip per project (Ayadi, Dec 10). */
+.hxa-band .run span.mx { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.hxa-band .run span.mx span { padding: 0; }
+.hxa-band .run span.mx span.mx-chips { padding: 0 6px 0 0; }
+.hxa-band .run span.mx-chips { display: flex; flex-wrap: wrap; gap: 5px; height: 22px; overflow: hidden; max-width: 100%; }
+.hxa-band .run span.mx span.mx-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 4px; border-radius: 999px; background: rgba(8, 12, 40, .26); font-size: 12px; font-weight: 600; }
+.hxa-band .run span.mx.mark span.mx-chip { padding: 0; width: 22px; justify-content: center; background: rgba(8, 12, 40, .2); }
+.hxa-band .run span.mx span.mx-chip em { margin-left: 0; font-weight: 500; }
+
+
+/* Share ask for downloaded copies: the GitHub card's orange glow, tag bubbles on the right. */
+.hxa-claude.hxa-shareask { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #FF6A1A 16%, transparent), transparent 60%), var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FF6A1A 22%, var(--line)); }
+.hxa-shareask .hxa-claude-kicker { color: #FF6A1A; }
+.hxa-shareask-tags li { background: #FF6A1A; color: #160b05; font-family: ui-monospace, "SF Mono", monospace; font-size: 12.5px; box-shadow: 0 10px 20px -14px #FF6A1A; }
+.hxa-shareask-tags li b { font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-weight: 600; margin-right: 6px; opacity: .7; }
+.hx button.hxa-chip.hxa-share svg { margin: -1px 0 0 -2px; }

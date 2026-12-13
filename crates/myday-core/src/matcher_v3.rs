@@ -722,6 +722,9 @@ struct Hit {
 struct Prepared {
     class: Class,
     class_why: String,
+    /// The class came from a site named in the title, not from an address: a firm class is then
+    /// only fairly sure (`conf::LEAN`), never sure.
+    title_site: bool,
     hits: Vec<Hit>,
     evidence: Evidence,
     /// The narrow rule naming a work project (not a repo path rule), as (project, label).
@@ -1238,6 +1241,20 @@ impl EngineV3 {
         self.engine.catalog.lookup(w)
     }
 
+    /// A known site named by the title of a browser window whose address was not read (a page
+    /// still loading, an address bar that did not answer). Weaker than an address: see
+    /// `Prepared::title_site`.
+    fn title_site(&self, w: &Window) -> Option<&Entry> {
+        if w.domain.as_deref().is_some_and(|d| !d.trim().is_empty()) {
+            return None;
+        }
+        let browser = self.engine.catalog.lookup(w).is_some_and(|e| e.class == Some(Class::Open));
+        if !browser {
+            return None;
+        }
+        self.engine.catalog.site_in_title(w.title.as_deref()?)
+    }
+
     fn life_class(&self, title: &str) -> Option<Class> {
         let w = words(title);
         let ws: Vec<&str> = w.split(' ').filter(|s| !s.is_empty()).collect();
@@ -1291,11 +1308,13 @@ impl EngineV3 {
         if NEW_TAB_TITLES.contains(&title.to_lowercase().as_str()) {
             return (Class::Supporting, "A new tab".into());
         }
-        let entry = self.entry(w);
+        let titled = self.title_site(w);
+        let entry = titled.or_else(|| self.entry(w));
         let mut class = entry.and_then(|e| e.class).unwrap_or(Class::Open);
-        let mut why = match entry {
-            Some(e) => format!("{} is {}", e.name, class.name()),
-            None => "Not a known app or site".to_string(),
+        let mut why = match (titled, entry) {
+            (Some(e), _) => format!("The title names {} (no web address was read)", e.name),
+            (None, Some(e)) => format!("{} is {}", e.name, class.name()),
+            (None, None) => "Not a known app or site".to_string(),
         };
         // The topic of a chat or an email says whether it is life, unless it names a project.
         if matches!(class, Class::AskingAi | Class::Email) {
@@ -1643,6 +1662,7 @@ impl EngineV3 {
                 Prepared {
                     class,
                     class_why,
+                    title_site: self.title_site(w).is_some(),
                     hits,
                     evidence,
                     narrow_project,
@@ -2329,7 +2349,8 @@ impl EngineV3 {
                         p.class_why.clone(),
                     )
                 };
-                ops.push(op(Rung::FirmClass, c, conf::FIRM_CLASS, source, why, "class"));
+                let sure = if p.title_site && own_default.is_none() { conf::LEAN } else { conf::FIRM_CLASS };
+                ops.push(op(Rung::FirmClass, c, sure, source, why, "class"));
             }
             Some(Firmness::Lean) => {
                 let lean = p.class.category().unwrap_or(cat::OTHER);
@@ -3092,6 +3113,46 @@ mod tests {
 
     fn rungs(l: &Label) -> Vec<&str> {
         l.trace.iter().map(|t| t.rung.as_str()).collect()
+    }
+
+    /// An engine over the shipped catalog, with no rules.
+    fn shipped_engine() -> EngineV3 {
+        let base = Engine::new(
+            RuleSet { rules: vec![], default_project: Some("Personal".into()) },
+            Arc::new(Catalog::shipped()),
+            Learner::train(&[]),
+            vec!["work".into(), "play".into(), "other".into()],
+        );
+        let mut e = EngineV3::with_options(base, test_accounts(), test_aliases(), REPOS.iter().map(|s| s.to_string()).collect());
+        e.rebuild();
+        e
+    }
+
+    #[test]
+    fn a_browser_title_naming_a_known_site_counts_when_no_address_was_read() {
+        let e = shipped_engine();
+        let label = |domain: Option<&str>, title: &str| e.label(&win(1, CHROME, domain, title, None, None, 0, 1), None, None);
+        // The address is the strong clue: sure.
+        let by_address = label(Some("netflix.com"), "Netflix");
+        assert_eq!(by_address.category, cat::PLAY);
+        assert!(by_address.confidence >= crate::model::Label::SURE);
+        // No address, but the title is the site's name, whole or after the browser's separator:
+        // the same answer, fairly sure (no Quick check), never sure.
+        for t in ["Netflix", "Home - Netflix", "Landman | Netflix", "  netflix "] {
+            let l = label(None, t);
+            assert_eq!(l.category, cat::PLAY, "{t}: {l:?}");
+            assert!(l.confidence >= crate::model::Label::ASK && l.confidence < crate::model::Label::SURE, "{t}: {}", l.confidence);
+            assert!(l.why.contains("title names Netflix"), "{t}: {}", l.why);
+        }
+        // A site's name inside a sentence names nothing.
+        let sentence = label(None, "Netflix earnings call notes");
+        assert_eq!(sentence.category, cat::UNSORTED, "{sentence:?}");
+        // Only browsers: an app whose window happens to be titled like a site keeps its own class.
+        let notion = e.label(&win(2, "notion.id", None, "Netflix", None, None, 0, 1), None, None);
+        assert_ne!(notion.category, cat::PLAY, "{notion:?}");
+        // A count of unread items in front still names the site.
+        let yt = label(None, "(3) YouTube");
+        assert!(yt.why.contains("title names YouTube"), "{yt:?}");
     }
 
     #[test]

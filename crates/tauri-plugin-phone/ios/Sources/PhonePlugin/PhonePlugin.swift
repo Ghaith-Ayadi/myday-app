@@ -1058,6 +1058,8 @@ class PhonePlugin: Plugin, CLLocationManagerDelegate, UIDocumentPickerDelegate {
             var items: [Any] = [image]
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(args.name ?? "MyDay.png")
             if (try? data.write(to: file)) != nil { items = [file] }
+            // The words go along too, so X and LinkedIn open with the post written.
+            if let link = args.link, !link.isEmpty { items.append(link) }
             let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
             guard let vc = self.manager.viewController else {
                 invoke.reject("Nothing to show the share sheet on.")

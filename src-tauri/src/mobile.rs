@@ -3,7 +3,7 @@
 //! shows the days the Mac labeled. Screen Time per category needs Apple's Family Controls
 //! entitlement and is skipped until that exists.
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -459,6 +459,58 @@ fn refresh(app: &AppHandle, why: &str) -> Option<sync::Rounds> {
     Some(s.rounds())
 }
 
+/// The web view's process ended in the background and a reload is waiting for the foreground.
+static WEB_RELOAD_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// Reloads the page once the app is no longer in the background. WebKit may report the end only as
+/// the app comes back (after `willEnterForeground`), so this asks UIKit every half second rather
+/// than waiting for one notification. The thread is frozen with the app while it is suspended.
+fn reload_when_foreground(webview: tauri::Webview) {
+    if WEB_RELOAD_PENDING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(500));
+        let (tx, rx) = std::sync::mpsc::channel();
+        if webview.run_on_main_thread(move || { let _ = tx.send(app_in_background()); }).is_err() {
+            WEB_RELOAD_PENDING.store(false, Ordering::SeqCst);
+            return;
+        }
+        if rx.recv().unwrap_or(true) {
+            continue;
+        }
+        WEB_RELOAD_PENDING.store(false, Ordering::SeqCst);
+        let w = webview.clone();
+        let _ = webview.run_on_main_thread(move || {
+            if let Err(e) = w.reload() {
+                log::warn!("reload on return failed: {e}");
+            }
+        });
+        return;
+    });
+}
+
+/// Whether iOS has the app in the background (`UIApplicationStateBackground`). Called from WebKit's
+/// navigation delegate, so on the main thread, where UIApplication may be asked.
+#[cfg(target_os = "ios")]
+fn app_in_background() -> bool {
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(UIApplication), sharedApplication];
+        if app.is_null() {
+            return false;
+        }
+        let state: isize = msg_send![app, applicationState];
+        state == 2
+    }
+}
+
+#[cfg(not(target_os = "ios"))]
+fn app_in_background() -> bool {
+    false
+}
+
 /// The Health types read by anchor.
 const HEALTH_TYPES: [&str; 3] = ["sleep", "workout", "mindful"];
 
@@ -469,10 +521,19 @@ pub fn run() {
     let ended_path = db_path.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_phone::init())
-        // WebKit ends the page's process when it uses too much memory, with no crash report, and
-        // the screen stays black (Dec 10, going to the day before). Bring the page back and say so.
+        // WebKit ends the page's process with no crash report and the screen stays black until the
+        // page is loaded again. Almost always this is iOS reclaiming a suspended app's web process
+        // (Dec 10-11: 17 ends on one iPhone, every one after the app sat in the background,
+        // none while on screen). In the background, reloading only starts a new web process that
+        // iOS ends again before it draws, so the reload waits for the app to be back on screen.
+        // Only an end with the app on screen is a failure worth a report.
         .on_web_content_process_terminate(move |webview| {
-            log::warn!("web view process ended; reloading");
+            if app_in_background() {
+                crate::telemetry::crumb(&ended_path, "web view process ended (background)");
+                reload_when_foreground(webview.clone());
+                return;
+            }
+            log::warn!("web view process ended on screen; reloading");
             crate::telemetry::record_webview_ended(&ended_path);
             if let Err(e) = webview.reload() {
                 log::warn!("reload after the web view ended failed: {e}");

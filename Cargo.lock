@@ -2774,7 +2774,7 @@ dependencies = [
 
 [[package]]
 name = "myday"
-version = "1.1.2"
+version = "1.1.4"
 dependencies = [
  "adb_client",
  "base64 0.22.1",

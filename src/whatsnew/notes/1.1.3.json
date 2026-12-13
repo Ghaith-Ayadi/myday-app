@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-11",
+  "points": [
+    {
+      "kind": "better",
+      "short": "Dark everywhere",
+      "title": "The menu bar is dark too",
+      "body": "The menu bar glance and this window now match the dark home.",
+      "image": "1.1.3-glance.jpg",
+      "image_alt": "The menu bar glance in dark"
+    },
+    {
+      "kind": "better",
+      "short": "Switches, roughly",
+      "title": "Usage numbers include how often you switch, roughly",
+      "body": "If you share usage numbers, the daily summary now says roughly how often you switched apps and browser tabs on this computer: none, under 10, tens, hundreds, or a thousand or more. Never which apps or sites, never the exact count. Settings › Privacy shows exactly what's sent."
+    },
+    {
+      "kind": "fixed",
+      "short": "Every project in a block",
+      "title": "A work block shows every project in it",
+      "body": "A stretch of work that went to more than one project is now called Work, with a chip for each project inside it, instead of taking the name of whichever had a few more minutes. Hover it for each project's time. And when you finish one project and move on to another, your day shows two blocks: a project needs to hold you for about 20 minutes to start its own."
+    },
+    {
+      "kind": "fixed",
+      "short": "Small fixes",
+      "title": "Small fixes",
+      "body": "Sleep on the band and the Sleep number now agree. Devices list each device once. The menu bar says \"unsure\" only when there's something to check."
+    }
+  ]
+}

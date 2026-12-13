@@ -59,8 +59,9 @@ test("a workout over an away hour draws a Move run", () => {
   assert.deepEqual(withMoves(ribbon, 780, [workout(665, 725)]), [
     [0, 600, "untracked"],
     [600, 660, "work"],
-    [660, 730, "move"],
-    [730, 750, "untracked"],
+    [660, 665, "untracked"],
+    [665, 725, "move"],
+    [725, 750, "untracked"],
     [750, 780, "work"],
   ]);
 });
@@ -81,4 +82,21 @@ test("the workouts are the Body lane's Move pieces, not its sleep", () => {
   const mac = { id: "mac", segments: [{ ...seg(600, 660, "move"), label: "A window you marked Move" }] };
   assert.deepEqual(moveSpans([mac, body]).map((s) => [s.start / MIN, s.end / MIN, s.label]), [[665, 725, "Strength"]]);
   assert.deepEqual(moveSpans([mac]), []);
+});
+
+test("real work that straddles slots is not folded into the play around it", () => {
+  // 12 Dec: Play until 09:56, work 09:56 to 10:15, Play again. Ten-minute slots split the work
+  // 4 / 10 / 5 and the lone work slot was folded away; the work is drawn at its own edges now.
+  const got = runs([seg(560, 596, "play"), seg(596, 615, "work"), seg(615, 640, "play")], 640);
+  assert.deepEqual(got.slice(1), [
+    [560, 596, "play"],
+    [596, 615, "work"],
+    [615, 640, "play"],
+  ]);
+});
+
+test("a blip inside a stretch does not break it", () => {
+  // Twenty minutes of work with a one-minute glance at a chat in the middle: one work run.
+  const got = runs([seg(0, 9, "work"), seg(9, 10, "play"), seg(10, 20, "work")], 20);
+  assert.deepEqual(got, [[0, 20, "work"]]);
 });

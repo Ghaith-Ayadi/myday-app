@@ -5,15 +5,14 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { inTauri } from "../../api";
 import { md, type DayView } from "../api";
 import { buildStoryDay } from "./data";
 import { LAYOUTS, storyHtml, type StoryOpts } from "./layouts";
 import { installStoryStyles, storyPng } from "./render";
+import { caption, composeUrl, type Network } from "./social";
 import "./share.css";
-
-/** Copied to the clipboard on every share, for an Instagram link sticker: the MyDay site. */
-const SHARE_LINK = "https://trymyday.com";
 /**
  * The Meta App ID Instagram needs for a direct Stories hand-off (source_application). Empty until
  * MyDay has one: the Instagram button then opens the share sheet, where Instagram is one tap.
@@ -22,6 +21,14 @@ const INSTAGRAM_APP_ID = "";
 
 type Platform = "ios" | "mac";
 
+const NETS: [Network, string][] = [
+  ["x", "X"],
+  ["linkedin", "LinkedIn"],
+  ["instagram", "Instagram"],
+  ["reddit", "Reddit"],
+  ["other", "Anywhere"],
+];
+
 export default function ShareStory({ date, platform, onClose }: { date: string; platform: Platform; onClose: () => void }) {
   const [view, setView] = useState<DayView | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -29,6 +36,9 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
   const [idx, setIdx] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Where it's going picks the words (and on the Mac, the button); the words stay editable.
+  const [net, setNet] = useState<Network>("x");
+  const [text, setText] = useState(() => caption("x"));
   const [size, setSize] = useState({ w: 270, h: 480 });
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -86,7 +96,13 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
   const layout = LAYOUTS[idx];
   const fileName = `MyDay ${date} ${layout.name}`.replace(/[^\w .()-]+/g, " ").replace(/\s+/g, " ").trim() + ".png";
 
-  async function send(mode: "sheet" | "instagram" | "save" | "share", e?: MouseEvent<HTMLButtonElement>) {
+  const pick = (n: Network) => {
+    setNet(n);
+    setText(caption(n));
+    setNote(null);
+  };
+
+  async function send(mode: "sheet" | "instagram" | "save" | "share" | "compose", e?: MouseEvent<HTMLButtonElement>) {
     if (!sd || busy) return;
     const r = e?.currentTarget.getBoundingClientRect();
     setNote(null);
@@ -101,17 +117,21 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
         setNote("Downloaded.");
         return;
       }
-      setBusy(mode === "save" ? "Saving..." : "Opening...");
+      setBusy(mode === "save" || mode === "compose" ? "Saving..." : "Opening...");
+      // Web composers can't take a picture: save it (Finder shows it), put the words in, they drag it in.
       const res = await invoke<string>("share_story", {
         png,
         name: fileName,
-        mode,
-        link: SHARE_LINK,
+        mode: mode === "compose" ? "save" : mode,
+        link: text,
         instagramAppId: INSTAGRAM_APP_ID || null,
         anchor: r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null,
       });
-      if (mode === "save") setNote(`Saved to Downloads: ${res.split("/").pop()}`);
-      else if (res !== "cancelled") setNote("The link is on your clipboard: paste it into a link sticker.");
+      if (mode === "compose" && (net === "x" || net === "linkedin" || net === "reddit")) {
+        await md.openLink(composeUrl(net, text));
+        setNote(net === "reddit" ? "The title is in. Drag the picture from Downloads into Reddit, then paste the rest (it's on your clipboard) as the first comment." : `The words are in the post. Drag the picture from Downloads into ${net === "x" ? "X" : "LinkedIn"}, and you're done.`);
+      } else if (mode === "save") setNote(`Saved to Downloads: ${res.split("/").pop()}. The words are on your clipboard.`);
+      else if (res !== "cancelled") setNote(mode === "instagram" ? "The words are on your clipboard. Add a link sticker with trymyday.com and tag @trymyday." : "The words are on your clipboard: paste them under the picture.");
     } catch (x) {
       setErr(String((x as Error)?.message ?? x));
     } finally {
@@ -120,7 +140,8 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
   }
 
   const scale = size.w / 1080;
-  return (
+  // On the body: the Journal's top bar blurs what's behind it, which would trap a fixed overlay inside the bar.
+  return createPortal(
     <div className={`mds-share ${platform}`} role="dialog" aria-modal="true" aria-label="Share your day">
       <div className="mds-top">
         <button className="mds-x" onClick={onClose} aria-label="Close">
@@ -183,31 +204,55 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
         <Toggle on={opts.proj} label="Project names" onChange={(proj) => setOpts((o) => ({ ...o, proj }))} />
       </div>
 
+      <div className="mds-nets" role="radiogroup" aria-label="Where it's going">
+        {NETS.map(([k, name]) => (
+          <button key={k} role="radio" aria-checked={net === k} className={net === k ? "on" : ""} onClick={() => pick(k)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <label className="mds-cap">
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} spellCheck aria-label="What the post says" />
+      </label>
+
       <div className="mds-actions">
         {platform === "ios" ? (
           <>
             <button className="mds-btn" disabled={!sd || !!busy} onClick={(e) => send("sheet", e)}>
-              Share...
+              {net === "instagram" ? "Share..." : "Save or send..."}
             </button>
-            <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("instagram", e)}>
-              Instagram Stories
-            </button>
+            {net === "instagram" ? (
+              <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("instagram", e)}>
+                Instagram Stories
+              </button>
+            ) : (
+              <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("sheet", e)}>
+                {net === "x" ? "Post on X" : net === "linkedin" ? "Post on LinkedIn" : net === "reddit" ? "Post on Reddit" : "Share..."}
+              </button>
+            )}
           </>
         ) : (
           <>
             <button className="mds-btn" disabled={!sd || !!busy} onClick={(e) => send("save", e)}>
               Save PNG
             </button>
-            <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("share", e)}>
-              Share...
-            </button>
+            {net === "x" || net === "linkedin" || net === "reddit" ? (
+              <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("compose", e)}>
+                {net === "x" ? "Post on X" : net === "linkedin" ? "Post on LinkedIn" : "Post on Reddit"}
+              </button>
+            ) : (
+              <button className="mds-btn primary" disabled={!sd || !!busy} onClick={(e) => send("share", e)}>
+                {net === "instagram" ? "AirDrop to my iPhone" : "Share..."}
+              </button>
+            )}
           </>
         )}
       </div>
       <div className="mds-foot" aria-live="polite">
-        {busy ?? note ?? "Only categories and times, unless you switch on logos or projects. Drawn on this device."}
+        {busy ?? note ?? "Only categories and times, unless you switch on logos or projects. Drawn on this device, nothing is sent to us."}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
