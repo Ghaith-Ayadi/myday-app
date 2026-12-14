@@ -1,0 +1,15 @@
+{
+  "name": "myday",
+  "displayName": "MyDay",
+  "version": "1.0.0",
+  "description": "Ask Claude where your day went. Reads the MyDay Mac app on your own computer: time per category and project, any stretch of days, one app or site. Nothing leaves your Mac except what Claude reads to answer you.",
+  "author": {
+    "name": "Pedantic Design LLC",
+    "email": "hello@trymyday.com",
+    "url": "https://trymyday.com"
+  },
+  "homepage": "https://trymyday.com",
+  "repository": "https://github.com/Ghaith-Ayadi/myday-app",
+  "license": "MIT",
+  "keywords": ["time tracking", "productivity", "screen time", "focus", "quantified self", "local", "privacy"]
+}

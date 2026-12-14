@@ -1,0 +1,14 @@
+{
+  "name": "myday",
+  "owner": {
+    "name": "Pedantic Design LLC",
+    "email": "hello@trymyday.com"
+  },
+  "plugins": [
+    {
+      "name": "myday",
+      "source": "./claude-plugin",
+      "description": "Ask Claude where your day went, from the MyDay Mac app on your own computer."
+    }
+  ]
+}
