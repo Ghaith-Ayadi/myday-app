@@ -1,8 +1,10 @@
 {
   "mcpServers": {
     "myday": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/bin/myday-mcp",
-      "args": []
+      "command": "sh",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/myday-mcp"
+      ]
     }
   }
 }

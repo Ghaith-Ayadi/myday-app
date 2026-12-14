@@ -11,5 +11,14 @@
   "homepage": "https://trymyday.com",
   "repository": "https://github.com/Ghaith-Ayadi/myday-app",
   "license": "MIT",
-  "keywords": ["time tracking", "productivity", "screen time", "focus", "quantified self", "local", "privacy"]
+  "keywords": [
+    "time tracking",
+    "productivity",
+    "screen time",
+    "focus",
+    "quantified self",
+    "local",
+    "privacy"
+  ],
+  "icon": ".claude-plugin/icon.png"
 }
