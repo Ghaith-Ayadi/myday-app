@@ -19,7 +19,7 @@ You need a Mac on macOS 13 or later, Xcode command line tools, Rust (stable) and
 
 ```bash
 git clone https://github.com/Ghaith-Ayadi/myday-app.git
-cd myday-app
+cd myday-app/app
 npm install
 npm run dev            # the UI in a browser with sample data, at localhost:1420
 npm run app:dev        # the real app, with hot reload
@@ -34,14 +34,14 @@ Preview pages with sample data, no Rust needed:
 ## Before you open a pull request
 
 ```bash
-cargo test             # Rust: the core (crates/myday-core) and the app (src-tauri), from the root
+cargo test             # Rust: the core (app/crates/myday-core) and the app (app/src-tauri), from app/
 npm test               # UI tests
 npm run build          # type check and bundle
 ```
 
 - Keep pull requests to one change. Say why in the description, and add a screenshot for UI work.
 - Add or update a test when you change how something is labeled or merged. Classification code
-  lives in `crates/myday-core` and has no Mac dependencies, so its tests run anywhere.
+  lives in `app/crates/myday-core` and has no Mac dependencies, so its tests run anywhere.
 - Rules for MyDay's own copy: the name is written **MyDay**. Plain words, short sentences, no
   jargon in the UI.
 - Never commit real usage data: no database copies, exports or screenshots of your own day.
@@ -58,15 +58,15 @@ network, it is off until the person turns it on, and it gets a line on
 
 | Path | What |
 |---|---|
-| `crates/myday-core/` | Pure Rust core: catalog, rules, matcher, merging blocks, Quick check, sync format |
-| `crates/myday-core/data/catalog.jsonl` | The shipped catalog of apps and sites (additions welcome) |
-| `src-tauri/src/capture/` | What the Mac samples every two seconds |
-| `src-tauri/src/` | The app: storage, sync, MCP server, telemetry, updater |
-| `crates/tauri-plugin-phone/` | iPhone: Health, places, sync |
-| `src/` | The React UI (Mac and iPhone) |
+| `app/crates/myday-core/` | Pure Rust core: catalog, rules, matcher, merging blocks, Quick check, sync format |
+| `app/crates/myday-core/data/catalog.jsonl` | The shipped catalog of apps and sites (additions welcome) |
+| `app/src-tauri/src/capture/` | What the Mac samples every two seconds |
+| `app/src-tauri/src/` | The app: storage, sync, MCP server, telemetry, updater |
+| `app/crates/tauri-plugin-phone/` | iPhone: Health, places, sync |
+| `app/src/` | The React UI (Mac and iPhone) |
 | `docs/how-it-works.md` | The labeling and merging model, in plain words |
 | `docs/signing.md` | How copies are signed and updated |
 
 ## License
 
-By contributing you agree that your contribution is released under the [MIT License](LICENSE).
+By contributing you agree that your contribution is released under the [MIT License](../LICENSE).

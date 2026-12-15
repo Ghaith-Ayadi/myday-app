@@ -1,5 +1,7 @@
 # Signing and updates
 
+Paths and commands below are inside the `app/` folder.
+
 How MyDay copies are signed, how they update, and what the maintainer has to keep safe. If you
 only want to build MyDay for yourself, read "Building from source" and stop there.
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="88" alt="MyDay" src="brand/dome/mark/dome-mark-orange.svg">
+  <img width="88" alt="MyDay" src="docs/brand/dome/mark/dome-mark-orange.svg">
 </p>
 
 <h1 align="center">MyDay</h1>
@@ -116,7 +116,7 @@ You need a Mac on macOS 13 or later.
 
    ```bash
    git clone https://github.com/Ghaith-Ayadi/myday-app.git
-   cd myday-app
+   cd myday-app/app
    npm ci
    scripts/install-mac.sh
    ```
@@ -130,7 +130,7 @@ A copy you build doesn't get automatic updates. Run `git pull` and `scripts/inst
 
 ### Build the iPhone app
 
-iOS makes this the fiddly part. You need the full Xcode from the App Store, signed in with your Apple ID (**Xcode › Settings › Accounts**). Plug in your iPhone and run:
+iOS makes this the fiddly part. You need the full Xcode from the App Store, signed in with your Apple ID (**Xcode › Settings › Accounts**). Plug in your iPhone and run, from the app folder:
 
 ```bash
 scripts/ios-setup.sh
@@ -143,11 +143,11 @@ It builds MyDay and installs it on the phone. A free Apple ID works, but Apple e
 ```bash
 npm run dev          # the UI in a browser with sample data, at localhost:1420
 npm run app:dev      # the real app, with hot reload
-cargo test           # the Rust core and app, from the root
+cargo test           # the Rust core and app, from app/
 npm test             # UI tests
 ```
 
-MyDay is a Tauri 2 app with a Rust core and a React UI. More in [CONTRIBUTING.md](CONTRIBUTING.md).
+MyDay is a Tauri 2 app with a Rust core and a React UI. More in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Contributing
 
@@ -161,7 +161,7 @@ MyDay is a Tauri 2 app with a Rust core and a React UI. More in [CONTRIBUTING.md
 
 I'm a product designer who only knows a little JS. I'm making this 100% in Claude and I never looked at the code. It shows, I know. I had 2 engineers review it for security issues only. So if you find a breach of privacy, please do report it and I will (well… Opus will…) fix it immediately.
 
-Bug reports, catalog additions and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and send security problems through [SECURITY.md](SECURITY.md).
+Bug reports, catalog additions and focused pull requests are welcome. Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first, and send security problems through [SECURITY.md](.github/SECURITY.md).
 
 ## Future
 
@@ -171,6 +171,6 @@ Anyone that can't be bothered to spend a few minutes on Claude setting it up can
 
 ## License
 
-[MIT](LICENSE), © 2026 Pedantic Design LLC. Third-party notices and the trademark line are in [NOTICE.md](NOTICE.md).
+[MIT](LICENSE), © 2026 Pedantic Design LLC. Third-party notices and the trademark line are in [NOTICE.md](docs/NOTICE.md).
 
 Made by [Ayadi](https://ayadighaith.com).

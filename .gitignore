@@ -1,9 +1,9 @@
 # Both a real folder and a link to another checkout's (worktrees share one).
 node_modules
 dist/
-src-tauri/target/
-/target/
-src-tauri/gen/
+app/src-tauri/target/
+/app/target/
+app/src-tauri/gen/
 .DS_Store
 *.log
 release/
