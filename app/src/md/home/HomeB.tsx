@@ -2,6 +2,7 @@
  * Option B, "Dial": the day as a 24-hour clock face you can read in a glance, a handful of
  * friendly tiles for where the time went, and the moments as a strip of cards underneath.
  */
+import { THE_MAC } from "../../platform";
 import { useMemo, useState } from "react";
 import { SidePanel, type PanelTarget } from "../panel/SidePanel";
 import { AppIcon, catColor, catName, MydayMark, niceDate, ProjectMark, SiteAvatar, shiftDate, useAppIcons } from "../ui";
@@ -223,7 +224,7 @@ export default function HomeB() {
           {ms.map((m) => (
             <MomentCard key={m.card.start} m={m} view={view} icons={icons} onOpen={() => openMoment(m)} onHover={(on) => focusMoment(on ? m : null)} />
           ))}
-          {ms.length === 0 && <p className="hxb-empty">Nothing yet. Use the Mac for a bit and this fills itself in.</p>}
+          {ms.length === 0 && <p className="hxb-empty">Nothing yet. Use {THE_MAC} for a bit and this fills itself in.</p>}
         </div>
       </section>
 

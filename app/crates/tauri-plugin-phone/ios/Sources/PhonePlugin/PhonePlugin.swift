@@ -1,10 +1,9 @@
-// Myday's iPhone sources. Read only, on the device: Apple Health samples, visits, a QR scanner for
+// Myday's iPhone sources. Read only, on the device: Apple Health samples, motion, a QR scanner for
 // pairing, the iCloud Drive folder picked once in Files, and Bonjour discovery of the Mac.
 // Nothing here reads message content, and nothing leaves the phone except as Myday's encrypted
 // change files.
 import AVFoundation
 import BackgroundTasks
-import CoreLocation
 import CoreMotion
 import Foundation
 import HealthKit
@@ -59,45 +58,13 @@ struct ShareArgs: Decodable {
     let instagramAppId: String?
 }
 
-/// The places this iPhone noted: for each visit its times, its coordinates rounded to about 100 m,
-/// and (in visits from older versions) the name Apple's maps service gave it. Kept in a file of the app's own that is left out of
-/// iCloud and computer backups, so the list of where you were exists on this iPhone only. (It used
-/// to sit in the app's preferences, which every backup includes.) The file can be read once the
-/// phone has been unlocked after a restart: a visit often ends while the phone is locked in a
-/// pocket, and it has to be noted then.
+/// Places are gone (Ayadi, Dec 14): MyDay no longer asks for Location. What older builds noted
+/// about where you were is deleted from this iPhone the first time this build runs.
 enum VisitStore {
-    static let file: URL = {
+    static func wipe() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("visits.json")
-    }()
-
-    static func load() -> [[String: Any]] {
-        if let data = try? Data(contentsOf: file), let list = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] {
-            return list
-        }
-        // An older build's list, moved over once. It leaves the preferences only after the file is written.
-        if let old = UserDefaults.standard.array(forKey: "myday.visits") as? [[String: Any]] {
-            save(old)
-            if FileManager.default.fileExists(atPath: file.path) {
-                UserDefaults.standard.removeObject(forKey: "myday.visits")
-            }
-            return old
-        }
-        return []
-    }
-
-    static func save(_ list: [[String: Any]]) {
-        guard JSONSerialization.isValidJSONObject(list), let data = try? JSONSerialization.data(withJSONObject: list) else { return }
-        do {
-            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            var keepOut = URLResourceValues()
-            keepOut.isExcludedFromBackup = true
-            var target = file
-            try? target.setResourceValues(keepOut)
-        } catch {
-            // Left as it was: the next visit tries again.
-        }
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent("visits.json"))
+        UserDefaults.standard.removeObject(forKey: "myday.visits")
     }
 }
 
@@ -105,11 +72,9 @@ private func ms(_ d: Date) -> Int64 {
     Int64(d.timeIntervalSince1970 * 1000)
 }
 
-class PhonePlugin: Plugin, CLLocationManagerDelegate, UIDocumentPickerDelegate {
+class PhonePlugin: Plugin, UIDocumentPickerDelegate {
     let health = HKHealthStore()
-    let location = CLLocationManager()
     let motion = CMMotionActivityManager()
-    var locationInvoke: Invoke?
     var folderInvoke: Invoke?
     var scanDelegate: AnyObject?
     var browser: PeerBrowser?
@@ -148,10 +113,7 @@ class PhonePlugin: Plugin, CLLocationManagerDelegate, UIDocumentPickerDelegate {
 
     override init() {
         super.init()
-        location.delegate = self
-        if location.authorizationStatus == .authorizedAlways {
-            location.startMonitoringVisits()
-        }
+        VisitStore.wipe()
         _ = reopenFolder()
         // The anchors moved into the app's database; the old copies are not read any more.
         for key in ["sleep", "workout", "mindful"] {
@@ -171,15 +133,6 @@ class PhonePlugin: Plugin, CLLocationManagerDelegate, UIDocumentPickerDelegate {
         return UserDefaults.standard.bool(forKey: "myday.healthAsked") ? "granted" : "unknown"
     }
 
-    private func locationStatus() -> String {
-        switch location.authorizationStatus {
-        case .authorizedAlways: return "granted"
-        case .authorizedWhenInUse: return "partial"
-        case .denied, .restricted: return "denied"
-        default: return "unknown"
-        }
-    }
-
     @objc public func permissions(_ invoke: Invoke) throws {
         // The app's state is read on the main thread.
         DispatchQueue.main.async {
@@ -197,7 +150,7 @@ class PhonePlugin: Plugin, CLLocationManagerDelegate, UIDocumentPickerDelegate {
             }
             invoke.resolve(["value": [
                 "health": self.healthStatus(),
-                "location": self.locationStatus(),
+                "location": "unavailable",
                 // Screen Time needs the Family Controls entitlement, which Apple grants on request.
                 "screen_time": "unavailable",
                 "camera": camera,
@@ -866,75 +819,16 @@ class PhonePlugin: Plugin, CLLocationManagerDelegate, UIDocumentPickerDelegate {
         }
     }
 
-    // MARK: Visits
+    // MARK: Visits (gone)
 
+    /// Kept so older pages calling it don't fail: MyDay no longer asks for Location.
     @objc public func requestLocation(_ invoke: Invoke) throws {
-        switch location.authorizationStatus {
-        case .notDetermined:
-            locationInvoke = invoke
-            location.requestWhenInUseAuthorization()
-        case .authorizedWhenInUse:
-            locationInvoke = invoke
-            location.requestAlwaysAuthorization()
-        case .authorizedAlways:
-            location.startMonitoringVisits()
-            invoke.resolve(["value": "granted"])
-        default:
-            invoke.resolve(["value": "denied"])
-        }
+        invoke.resolve(["value": "unavailable"])
     }
 
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        let status = manager.authorizationStatus
-        if status == .authorizedWhenInUse, locationInvoke != nil {
-            // Visits need Always; ask for the upgrade right away.
-            manager.requestAlwaysAuthorization()
-            return
-        }
-        if status == .authorizedAlways {
-            manager.startMonitoringVisits()
-        }
-        if let i = locationInvoke, status != .notDetermined {
-            i.resolve(["value": locationStatus()])
-            locationInvoke = nil
-        }
-    }
-
-    func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
-        var list = VisitStore.load()
-        let arrived = visit.arrivalDate == .distantPast ? Date() : visit.arrivalDate
-        let departed = visit.departureDate == .distantFuture ? nil : visit.departureDate
-        // Coordinates rounded to ~100 m and kept on the phone, out of its backups (Q22); only
-        // times and names sync. Apple's maps service is asked for the name of each place.
-        let item: [String: Any] = [
-            "id": "visit-\(ms(arrived))",
-            "arrived": ms(arrived),
-            "departed": departed.map { ms($0) } ?? 0,
-            "lat": (visit.coordinate.latitude * 1000).rounded() / 1000,
-            "lon": (visit.coordinate.longitude * 1000).rounded() / 1000,
-        ]
-        // Keep a name already looked up for this visit (the departure update repeats the arrival).
-        var merged = item
-        if let old = list.first(where: { ($0["id"] as? String) == item["id"] as? String }), let n = old["name"] as? String {
-            merged["name"] = n
-        }
-        list.removeAll { ($0["id"] as? String) == item["id"] as? String }
-        list.append(merged)
-        if list.count > 2000 { list.removeFirst(list.count - 2000) }
-        VisitStore.save(list)
-        DispatchQueue.main.async { self.wake("visit") }
-    }
-
-    // Places are never looked up (no Apple geocoder): MyDay names them Home, Place A, Place B.
-
+    /// No visits are noted any more.
     @objc public func visitsSince(_ invoke: Invoke) throws {
-        let args = try invoke.parseArgs(SinceArgs.self)
-        let list = VisitStore.load()
-        let out = list.filter { item in
-            let dep = (item["departed"] as? Int64) ?? Int64((item["departed"] as? Double) ?? 0)
-            return dep == 0 || Double(dep) >= args.since
-        }
-        invoke.resolve(["value": out])
+        invoke.resolve(["value": [[String: Any]]()])
     }
 
     // MARK: QR

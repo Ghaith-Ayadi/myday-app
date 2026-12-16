@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use myday_core::catalog::Catalog;
-use myday_core::model::{Event, Window};
+use myday_core::model::Event;
 
 /// Silence on the mic up to this long (mute, a reconnect, a switch of headset) keeps the call going.
 pub const GAP_MS: i64 = 60_000;
@@ -29,7 +29,9 @@ pub fn call_app(bundle: &str, catalog: &Catalog, is_browser: &dyn Fn(&str) -> bo
     let mut b = bundle.trim();
     // At least two parts ("us.zoom"), so "com" alone never matches anything.
     while b.contains('.') {
-        let entry = catalog.lookup(&Window { bundle_id: b.to_string(), ..Default::default() });
+        // Exact ids only: this loop walks up to the parent itself, so a browser's helper reaches
+        // the browser (and `is_browser` sees the browser's id, not the helper's).
+        let entry = catalog.lookup_exact_bundle(b);
         if let Some(e) = entry {
             return (e.calls.is_some() || is_browser(b)).then(|| (b.to_string(), e.name.clone()));
         }

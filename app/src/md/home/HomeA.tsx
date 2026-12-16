@@ -251,10 +251,11 @@ export default function HomeA() {
           </button>
           )}
 
-          <div className="hxa-actions">
+          {/* Empty space in the bar drags the window: Tauri only drags from an element that carries the attribute itself. */}
+          <div className="hxa-actions" data-tauri-drag-region>
             {/* v4: the same bar on every tab; the arrows take you back to the day (Ayadi, Dec 10). */}
             {!TOP_V1 && (TOP_V === "4" || tab !== "settings") && (
-              <span className="hxa-daypill">
+              <span className="hxa-daypill" data-tauri-drag-region>
                 <button onClick={() => (setTab("day"), go(stepper(cur, -1)))} disabled={TOP_V !== "4" && tab !== "day"} aria-label="Earlier" title="Earlier (Left arrow)">
                   ←
                 </button>

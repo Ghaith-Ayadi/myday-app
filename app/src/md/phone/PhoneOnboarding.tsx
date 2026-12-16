@@ -1,8 +1,8 @@
 /**
- * First launch on iPhone: what the phone adds, Apple Health, the watch question (only when Health is
- * on and no watch or ring writes to it), Location (Always), then pairing with
- * the Mac, which opens the camera on the Mac's code in one tap. Someone with no Mac yet gets
- * trymyday.com and can carry on with the phone alone. The same marker titles, Bricolage headlines
+ * First launch on iPhone (order from Ayadi, 14 Dec): Hello and what MyDay shows; then, before any
+ * permission, that the iPhone app is a companion to the Mac app, with trymyday.com and the scan of
+ * the Mac's code; then Apple Health and the watch question (only when Health is on and no watch or
+ * ring writes to it). "Carry on without a Mac" asks "Are you sure?" first. The same marker titles, Bricolage headlines
  * and Dome as the Mac's onboarding, sized for one thumb.
  *
  * Shown while the phone is not paired and `phone_onboarding` is not "done"; Setup can open it again
@@ -13,7 +13,7 @@ import "@fontsource/bricolage-grotesque/latin-600.css";
 import "../fun.css";
 import "./phone-onboarding.css";
 import { GuideChips } from "./Wearables";
-import { PLACES_ON, phoneSteps, watchStep, type PhoneStep } from "../onboardingFlow";
+import { phoneSteps, watchStep, type PhoneStep } from "../onboardingFlow";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { md, type PhoneState } from "../api";
 import { HL } from "../Plans";
@@ -52,6 +52,10 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
   // Asked once Health is allowed and no watch or ring writes to it (onboardingFlow.watchStep).
   const [askWatch, setAskWatch] = useState(start === "watch");
   const [wearsOne, setWearsOne] = useState(false);
+  // "Carry on without a Mac" (and Later on that screen) asks first.
+  const [sure, setSure] = useState(false);
+  // Opened again from Setup on the pairing step: pairing is all it is for.
+  const guide = start === "pair" || start === "paired";
   const steps = phoneSteps(askWatch);
   const dir = useRef(1);
   const load = () =>
@@ -96,7 +100,9 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
       const list2 = phoneSteps(ask);
       return go(list2[list2.indexOf("health") + 1], list2);
     }
-    go(steps[Math.min(steps.length - 1, order(step) + 1)]);
+    // Past the last step (or the pairing guide's one job): the day.
+    if (guide || order(step) + 1 >= steps.length) return finish();
+    go(steps[order(step) + 1]);
   };
   const back = () => go(steps[Math.max(0, order(step) - 1)]);
   const finish = async () => {
@@ -128,7 +134,7 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
   return (
     <div className="hx pob m-fun">
       <header className="pob-top">
-        {step !== "hi" && step !== "paired" ? (
+        {step !== "hi" && step !== "paired" && !(guide && step === "pair") ? (
           <button className="pob-back" onClick={back} aria-label="Back">
             <span aria-hidden="true">‹</span> Back
           </button>
@@ -140,8 +146,8 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
             <i key={s} className={i < idx ? "done" : i === idx ? "on" : ""} />
           ))}
         </span>
-        {step !== "paired" ? (
-          <button className="pob-skip" onClick={finish}>
+        {step !== "paired" && step !== "hi" ? (
+          <button className="pob-skip" onClick={step === "pair" ? () => setSure(true) : finish}>
             Later
           </button>
         ) : (
@@ -160,7 +166,7 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
       </main>
 
       <footer className="pob-foot">
-        {step === "hi" && <Cta onClick={next}>Let's set it up</Cta>}
+        {step === "hi" && <Cta onClick={next}>Show me</Cta>}
         {step === "health" &&
           (st?.health === "granted" || st?.health === "unavailable" ? (
             <Cta onClick={next}>Continue</Cta>
@@ -187,7 +193,7 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
           ))}
         {step === "location" &&
           (st?.location === "granted" || st?.location === "unavailable" ? (
-            <Cta onClick={next}>Next: your Mac</Cta>
+            <Cta onClick={next}>Continue</Cta>
           ) : (
             <>
               <Cta busy={busy} onClick={() => (st?.location === "denied" ? md.openLink("app-settings:") : run(() => md.requestLocation()))}>
@@ -203,13 +209,42 @@ export default function PhoneOnboarding({ start = "hi", onDone }: { start?: Step
             <Cta busy={busy} onClick={scan} icon={<CameraIcon />}>
               Scan the QR code
             </Cta>
-            <button className="pob-ghost" onClick={finish}>
+            <button className="pob-ghost" onClick={() => setSure(true)}>
               Carry on without a Mac
             </button>
           </>
         )}
-        {step === "paired" && <Cta onClick={finish}>See my day</Cta>}
+        {step === "paired" && <Cta onClick={next}>{guide ? "See my day" : "Next: Apple Health"}</Cta>}
       </footer>
+
+      {sure && (
+        <div className="pob-sure" role="alertdialog" aria-modal="true" aria-labelledby="pob-sure-h" onClick={() => setSure(false)}>
+          <div className="pob-sure-card" onClick={(e) => e.stopPropagation()}>
+            <Cast who="work" size={56} rot={-6} />
+            <h2 id="pob-sure-h">Are you sure?</h2>
+            <p>
+              Without the Mac app, MyDay <HL>can't see your work</HL>. On its own, this iPhone only knows your sleep, your steps and your iPhone apps.
+            </p>
+            <Cta
+              onClick={() => {
+                setSure(false);
+                md.openLink(SITE);
+              }}
+            >
+              Get MyDay for Mac
+            </Cta>
+            <button
+              className="pob-ghost"
+              onClick={() => {
+                setSure(false);
+                next();
+              }}
+            >
+              Carry on anyway
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -233,46 +268,54 @@ function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   );
 }
 
+/** The day the first screen shows: a band of blocks, each with one of the cast pointing at it. */
+const DEMO: { who: Who; w: number; label: string }[] = [
+  { who: "sleep", w: 30, label: "Sleep" },
+  { who: "move", w: 7, label: "Move" },
+  { who: "work", w: 26, label: "Work" },
+  { who: "people", w: 8, label: "People" },
+  { who: "work", w: 12, label: "Work" },
+  { who: "play", w: 17, label: "Play" },
+];
+const TONE: Record<Who, string> = { work: "#2f5bff", people: "#ff4f9a", play: "#ffc21a", sleep: "#3e2f9e", move: "#2fbf7a", away: "#8b8f97" };
+
 function Hi() {
+  // One pointer per kind, at its first block: above and below in turn so the labels have room.
+  const seen = new Set<Who>();
+  let x = 0;
+  const marks = DEMO.map((b) => {
+    const mid = x + b.w / 2;
+    x += b.w;
+    if (seen.has(b.who)) return null;
+    seen.add(b.who);
+    return { ...b, mid, up: seen.size % 2 === 1 };
+  }).filter((m): m is NonNullable<typeof m> => !!m);
   return (
     <>
-      <div className="pob-lineup" aria-hidden="true">
-        <div className="pob-side">
-          <Cast who="work" size={54} rot={-6} delay={150} />
-          <Cast who="people" size={54} rot={4} delay={260} />
-          <Cast who="play" size={54} rot={-3} delay={370} />
-          <span className="pob-tag">Mac</span>
+      <Title sub="No timers, nothing to log.">
+        Hello. You're about to see where <HL>every minute</HL> of your day goes.
+      </Title>
+      <div className="pob-day" aria-hidden="true">
+        {marks.map((m, i) => (
+          <span key={m.who} className={`pob-mark ${m.up ? "up" : "down"}`} style={{ left: `${Math.min(90, Math.max(10, m.mid))}%`, ["--i" as string]: i, ["--c" as string]: TONE[m.who] }}>
+            <Cast who={m.who} size={44} rot={[-6, 5, -4, 6, -5][i % 5]} delay={500 + i * 140} />
+            <b>{m.label}</b>
+            <svg className="arrow" width="14" height="26" viewBox="0 0 14 26">
+              <path d="M7 1c-3 7 3 12 0 22M2.5 18.5 7 24l4.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        ))}
+        <div className="pob-band">
+          {DEMO.map((b, i) => (
+            <i key={i} style={{ flex: `${b.w} 0 0`, background: TONE[b.who], ["--i" as string]: i }} />
+          ))}
         </div>
-        <span className="pob-plus">+</span>
-        <div className="pob-side phone">
-          <Cast who="sleep" size={54} rot={5} delay={700} />
-          <Cast who="move" size={54} rot={-5} delay={810} />
-          <Cast who="away" size={54} rot={3} delay={920} />
-          <span className="pob-tag">iPhone</span>
+        <div className="pob-hours">
+          <span>midnight</span>
+          <span>noon</span>
+          <span>midnight</span>
         </div>
       </div>
-      <Title sub="Your Mac already sees your apps, sites and calls. This iPhone fills in the rest of the 24 hours.">
-        Your Mac sees the work. Your iPhone sees <HL>the rest</HL>.
-      </Title>
-      <ol className="pob-list">
-        <li style={{ ["--i" as string]: 0 }}>
-          <Cast who="sleep" size={38} rot={-6} />
-          <b>Apple Health</b>
-          <span>Sleep, workouts and steps</span>
-        </li>
-        {PLACES_ON && (
-          <li style={{ ["--i" as string]: 1 }}>
-            <Cast who="away" size={38} rot={5} />
-            <b>Places</b>
-            <span>Where you were, not how you got there</span>
-          </li>
-        )}
-        <li style={{ ["--i" as string]: 2 }}>
-          <Cast who="work" size={38} rot={-4} />
-          <b>Your Mac</b>
-          <span>Scan one code and it's the same day on both</span>
-        </li>
-      </ol>
     </>
   );
 }
@@ -398,29 +441,26 @@ function Pair({ busy, onPhrase }: { busy: boolean; onPhrase: (p: string) => void
   };
   return (
     <>
-      <Title sub="One code on the Mac, one scan here, and both show the same day.">
-        Now say hi to your <HL>Mac</HL>.
+      <Title sub="MyDay does its work on your Mac. This iPhone adds your sleep and steps, and shows your day on the go.">
+        You need the <HL>Mac app</HL> first.
       </Title>
+      <button className="pob-get" onClick={() => md.openLink(SITE)}>
+        <span>
+          <small>Get MyDay for Mac, free</small>
+          <b>trymyday.com</b>
+        </span>
+        <span className="go" aria-hidden="true">
+          →
+        </span>
+      </button>
       <MacScene k={3} />
-      <ol className="pob-steps">
-        <li>
-          Get MyDay for Mac at{" "}
-          <button className="pob-inline" onClick={() => md.openLink(SITE)}>
-            trymyday.com
-          </button>
-          .{" "}
-          <button className="pob-inline soft" onClick={share}>
-            Send the link to my Mac
-          </button>
-          {sent && <span className="pob-sent">{sent}</span>}
-        </li>
-        <li>
-          In MyDay on the Mac, go to <b>Settings › Devices and sync</b> and click <b>Show code</b>.
-        </li>
-        <li>
-          Tap <b>Scan the QR code</b> below and point the camera at it.
-        </li>
-      </ol>
+      <p className="pob-how">
+        On your Mac, open <b>Settings › Devices and sync</b> and click <b>Show code</b>. Then scan it here.{" "}
+        <button className="pob-inline soft" onClick={share}>
+          Send the link to my Mac
+        </button>
+        {sent && <span className="pob-sent">{sent}</span>}
+      </p>
       {open ? (
         <div className="pob-phrase">
           <label htmlFor="pob-phrase">The Mac's recovery phrase, twelve words</label>
@@ -466,13 +506,11 @@ function MacScene({ k }: { k: number }) {
               <i />
               <i />
             </span>
-            <span className="seg">
-              <span>Day</span>
-              <span>Week</span>
-              <span>Month</span>
-            </span>
-            <span className="pob-pill">+ Add time</span>
-            <span className={`pob-pill dark${k === 0 ? " hit" : ""}`}>Settings</span>
+            {/* The Mac's top bar as it is now: logo and the day on the left, Calendar and Settings on the right. */}
+            <span className="pob-logo">MyDay</span>
+            <span className="pob-pill">← Today →</span>
+            <span className="pob-tab">Calendar</span>
+            <span className={`pob-tab on${k === 0 ? " hit" : ""}`}>Settings</span>
           </div>
           {inSettings ? (
             <div className="pob-body">

@@ -210,8 +210,40 @@ impl Catalog {
 
     /// A site beats the browser it is shown in; then the app.
     pub fn lookup(&self, w: &Window) -> Option<&Entry> {
-        w.domain.as_deref().and_then(|d| self.lookup_domain(d)).or_else(|| self.by_bundle.get(&w.bundle_id).map(|&i| &self.entries[i]))
+        w.domain.as_deref().and_then(|d| self.lookup_domain(d)).or_else(|| self.lookup_bundle(&w.bundle_id))
     }
+
+    /// The app with exactly this bundle id, never a parent (for callers that walk up themselves).
+    pub fn lookup_exact_bundle(&self, bundle_id: &str) -> Option<&Entry> {
+        self.by_bundle.get(bundle_id).map(|&i| &self.entries[i])
+    }
+
+    /// The app by its bundle id, or else by the app it is a helper of: a window that belongs to
+    /// `com.stablyai.orca.computer-use` or `com.tinyspeck.slackmacgap.helper` is that app's.
+    pub fn lookup_bundle(&self, bundle_id: &str) -> Option<&Entry> {
+        bundle_and_parents(bundle_id).find_map(|b| self.by_bundle.get(b)).map(|&i| &self.entries[i])
+    }
+}
+
+/// A bundle id, then the apps it may be a helper of, nearest first: `com.acme.app.helper.GPU`,
+/// `com.acme.app.helper`, `com.acme.app`. Helpers (Electron's renderer and GPU processes, a menu
+/// bar part, a "computer use" window) carry their app's id plus one or two parts. Never shorter
+/// than three parts, so `com.acme` or `com.apple` never stands for every app of a maker. A web
+/// app a browser installed (`com.google.Chrome.app.<id>`, `com.apple.Safari.WebApp.<id>`) is an
+/// app of its own, never its browser.
+pub fn bundle_and_parents(bundle_id: &str) -> impl Iterator<Item = &str> {
+    let web_app = bundle_id.split('.').any(|p| p.eq_ignore_ascii_case("app") || p.eq_ignore_ascii_case("webapp"));
+    let parts = bundle_id.split('.').count();
+    let mut cut = bundle_id;
+    (0..=2usize).map_while(move |n| {
+        if n > 0 {
+            if web_app || parts < n + 3 {
+                return None;
+            }
+            cut = &cut[..cut.rfind('.')?];
+        }
+        Some(cut)
+    })
 }
 
 #[cfg(test)]

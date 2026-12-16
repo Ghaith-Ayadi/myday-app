@@ -17,15 +17,15 @@ export const HANDLES = {
 /** The site with a ref tag per network, so PostHog can tell which shares bring people. */
 export const shareLink = (n: Network) => `https://trymyday.com/?ref=share-${n === "linkedin" ? "li" : n === "instagram" ? "ig" : n === "reddit" ? "rd" : n}`;
 
-/** The default words. Both MyDay analogies, no numbers from the day, no app or project names. */
+/** The default words (Ayadi's Dec 13 messaging: never "on its own"; lead with the 24 hours and work, play, move, sleep, TV; no step counter line), no numbers from the day, no app or project names. */
 export function caption(n: Network): string {
-  const lines = ["How did I spend the last 24 hours? I didn't log a thing, MyDay figured it out on its own. It's like bookkeeping, but for your time."];
+  const lines = ["How did I spend the last 24 hours? MyDay sorted them into work, play, move, sleep and TV, without me manually tracking time."];
   if (n === "x") return [...lines, `Made by ${HANDLES.x} ${HANDLES.hashtag}`, shareLink("x")].join("\n\n");
   // Instagram captions don't link, so the plain domain and the tag do the work.
   if (n === "instagram") return [...lines, `${HANDLES.instagram} ${HANDLES.hashtag}`, "trymyday.com"].join("\n\n");
   if (n === "linkedin") return [...lines, `Free on Mac and iPhone, and private: my day never leaves my devices. ${HANDLES.hashtag}`, shareLink("linkedin")].join("\n\n");
   // Reddit has no tags: the title says it, the words go in the first comment.
-  if (n === "reddit") return [REDDIT_TITLE, "It's like bookkeeping, but for your time. It runs on its own on my Mac and iPhone, and my day never leaves my devices.", shareLink("reddit")].join("\n\n");
+  if (n === "reddit") return [REDDIT_TITLE, "It sorts my 24 hours into work, play, move, sleep and TV. It runs on my Mac and iPhone without me manually tracking time, and my day never leaves my devices.", shareLink("reddit")].join("\n\n");
   return [...lines, shareLink("other")].join("\n\n");
 }
 

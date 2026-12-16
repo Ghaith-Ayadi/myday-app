@@ -92,7 +92,7 @@ The iPhone app adds sleep, steps, workouts and the places you stop at. Open [try
 
 ## Privacy
 
-Your day stays between you and god 🙈… Data lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and I can't see your stuff. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted (after 30 days because rules are applied retroactively too). Telemetry is optional (though much appreciated) and even then it never sends your numbers, titles or names. The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online, and the same text is in [PRIVACY.md](PRIVACY.md).
+Your day stays between you and god 🙈… Data lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and I can't see your stuff. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted (after 30 days because rules are applied retroactively too). App reports are on by default, like Firefox and Proton, and one switch in Settings turns them off. They never send your numbers, titles or names ([what's sent](https://trymyday.com/telemetry)). The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online, and the same text is in [PRIVACY.md](PRIVACY.md).
 
 All the code is here. Read it, point your favorite AI at this repo and ask.
 

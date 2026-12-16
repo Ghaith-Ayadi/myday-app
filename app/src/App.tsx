@@ -1,3 +1,4 @@
+import { MOD, THIS_MAC, isWindows } from "./platform";
 import { isTvSource, TvAppIcon } from "./md/ui";
 import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -205,10 +206,10 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <button className="gj-quit" onClick={() => api.quit()} title="Quit MyDay (⌘Q)">
+          <button className="gj-quit" onClick={() => api.quit()} title={`Quit MyDay (${MOD}Q)`}>
             Quit
           </button>
-          <button className="gj-gear" onClick={() => go("settings")} title="Settings (⌘,)" aria-label="Settings">
+          <button className="gj-gear" onClick={() => go("settings")} title={`Settings (${MOD},)`} aria-label="Settings">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
               <circle cx="16" cy="7" r="2.2" />
@@ -230,7 +231,7 @@ export default function App() {
             </button>
           </div>
           <button className={`tab ${view === "settings" ? "on" : ""}`} onClick={() => go("settings")}>
-            Settings <span className="k">⌘,</span>
+            Settings <span className="k">{MOD},</span>
           </button>
         </footer>
       )}
@@ -1084,10 +1085,10 @@ function Settings({ status }: { status: Status | null }) {
       <h3>Data</h3>
       <Row
         label="Database"
-        hint="One SQLite file on this Mac. Nothing leaves it."
+        hint={`One SQLite file on ${THIS_MAC}. Nothing leaves it.`}
         control={
           <button className="btn ghost" onClick={() => api.revealDatabase()}>
-            Show in Finder
+            {isWindows ? "Show in Explorer" : "Show in Finder"}
           </button>
         }
       />
@@ -1107,7 +1108,7 @@ function Settings({ status }: { status: Status | null }) {
 
       <div className="set-foot">
         <button className="btn ghost" onClick={() => api.quit()}>
-          Quit MyDay <span className="k">⌘Q</span>
+          Quit MyDay <span className="k">{MOD}Q</span>
         </button>
       </div>
     </div>

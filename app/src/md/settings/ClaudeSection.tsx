@@ -9,6 +9,9 @@ import { ago, Blk } from "./sections";
 const TOOL: Record<string, string> = {
   get_day: "Read a day",
   get_week: "Read a week",
+  get_range: "Read a stretch of days",
+  list_projects: "Read your projects",
+  find_time: "Looked up an app or site",
   list_unsure: "Listed unsure time",
   list_rules: "Read your rules",
   get_categories: "Read your categories",

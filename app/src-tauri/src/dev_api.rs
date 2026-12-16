@@ -245,7 +245,12 @@ pub fn serve(port: u16) {
     };
     println!("myday dev API on http://127.0.0.1:{port}, sandbox copy at {}", sandbox.display());
     println!("open the UI with ?api=http://127.0.0.1:{port}&token={token}");
-    for stream in listener.incoming().flatten() {
+    for stream in listener.incoming() {
+        // accept can keep failing (out of file descriptors): wait instead of spinning a core.
+        let Ok(stream) = stream else {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            continue;
+        };
         let (db, real, token) = (sandbox.clone(), real.clone(), token.clone());
         std::thread::spawn(move || {
             let mut stream = stream;

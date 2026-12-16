@@ -98,7 +98,7 @@ export function sourceChips(view: DayView, now: number, onPhone = false): Source
     out.push(
       t != null
         ? { kind: "computer", text: `Computer · sorted ${at(t)}`, why: `MyDay fetched everything and sorted this day at ${at(t)}. It sorts again when you open it after 10 minutes; click to sort now.`, warn: now - t > STALE.computer, at: t }
-        : { kind: "computer", text: "Computer · not sorted yet", why: "This day has not been sorted on this Mac yet. Click to sort now.", warn: true, at: null },
+        : { kind: "computer", text: "Computer · not sorted yet", why: "This day has not been sorted on this computer yet. Click to sort now.", warn: true, at: null },
     );
   }
 

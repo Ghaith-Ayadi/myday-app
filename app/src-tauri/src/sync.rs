@@ -7,7 +7,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS changes (
     data      TEXT NOT NULL,
     file_seq  INTEGER
 );
+-- For `compact` and `flush`: without them each flush compared every change with every other
+-- (18,000 rows, reading past each one's data), which took minutes and kept a core busy (Dec 14).
+CREATE INDEX IF NOT EXISTS changes_by_target ON changes (kind, target, seq);
+CREATE INDEX IF NOT EXISTS changes_by_file ON changes (file_seq);
 CREATE TABLE IF NOT EXISTS sync_seen (id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS sync_files (name TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- This device's change files that a Mac took (answered 201), by the address it was reached at,
@@ -61,9 +65,12 @@ pub const LAN_PORT: u16 = 47821;
 static SERVED_PORT: AtomicU16 = AtomicU16::new(0);
 
 static INCOMING: AtomicBool = AtomicBool::new(false);
-/// Set when you step away from the Mac (locked or idle): today is shared at once, not after the
-/// usual 5 minutes, so the phone gets your last stretch before the Mac sleeps.
-static SHARE_NOW: AtomicBool = AtomicBool::new(false);
+/// Days to share in the next round without waiting for their timer: `SHARE_RECENT` when you step
+/// away from the Mac (locked or idle), so the phone gets your last stretch before the Mac sleeps;
+/// `SHARE_ALL` after an edit, which may touch any published day. 0: none.
+static SHARE_NOW: AtomicU8 = AtomicU8::new(0);
+const SHARE_RECENT: u8 = 1;
+const SHARE_ALL: u8 = 2;
 
 /// Starts the Mac's local network side (server and Bonjour), set by `start`; run once by `open_lan`.
 #[cfg(desktop)]
@@ -93,9 +100,17 @@ pub fn paired(conn: &Connection) -> bool {
 /// The setting a phone keeps: when a sync round of its own last reached the Mac (Unix ms).
 pub const REACHED_MAC_AT: &str = "reached_mac_at";
 
-/// You stepped away from the Mac: share today now and run a sync round.
+/// You stepped away from the Mac (or asked for the phone's data): share today and yesterday now
+/// and run a sync round. Older days keep their 30-minute timer: stepping away changes none of
+/// them, and rebuilding two weeks on every short break kept a core busy (Dec 14).
 pub fn share_now() {
-    SHARE_NOW.store(true, Ordering::SeqCst);
+    SHARE_NOW.fetch_max(SHARE_RECENT, Ordering::SeqCst);
+    INCOMING.store(true, Ordering::SeqCst);
+}
+
+/// An edit on the Mac: share every published day in the next round, since the edit may be on any.
+pub fn share_all_now() {
+    SHARE_NOW.store(SHARE_ALL, Ordering::SeqCst);
     INCOMING.store(true, Ordering::SeqCst);
 }
 
@@ -376,19 +391,22 @@ pub fn flush(conn: &Connection, db_path: &Path) -> rusqlite::Result<Option<Strin
 /// Days and the config are re-shared whole, so an older copy is dead weight: drop the data of
 /// superseded copies, and delete change files that hold nothing else, so a device catching up
 /// downloads only what still matters.
+///
+/// Only the files that held a copy emptied now can have died now: earlier files were dealt with
+/// by earlier runs. (Looking at every file each time read the whole table once per change and
+/// deleted thousands of long-gone files again on every flush: minutes of a busy core, Dec 14.)
 fn compact(conn: &Connection, db_path: &Path, device: &str) {
-    let _ = conn.execute(
-        "UPDATE changes SET data = 'null' WHERE kind IN ('day', 'config') AND data != 'null'
-         AND EXISTS (SELECT 1 FROM changes y WHERE y.kind = changes.kind AND y.target = changes.target AND y.seq > changes.seq)",
-        [],
-    );
-    let dead: Vec<i64> = conn
-        .prepare(
-            "SELECT DISTINCT c.file_seq FROM changes c WHERE c.file_seq IS NOT NULL
-             AND NOT EXISTS (SELECT 1 FROM changes x WHERE x.file_seq = c.file_seq AND x.data != 'null')",
-        )
+    let superseded = "kind IN ('day', 'config') AND data != 'null'
+         AND EXISTS (SELECT 1 FROM changes y WHERE y.kind = changes.kind AND y.target = changes.target AND y.seq > changes.seq)";
+    let touched: Vec<i64> = conn
+        .prepare(&format!("SELECT DISTINCT file_seq FROM changes WHERE file_seq IS NOT NULL AND {superseded}"))
         .and_then(|mut s| s.query_map([], |r| r.get(0))?.collect())
         .unwrap_or_default();
+    let _ = conn.execute(&format!("UPDATE changes SET data = 'null' WHERE {superseded}"), []);
+    let dead: Vec<i64> = touched
+        .into_iter()
+        .filter(|seq| conn.query_row("SELECT EXISTS (SELECT 1 FROM changes WHERE file_seq = ?1 AND data != 'null')", [seq], |r| r.get::<_, bool>(0)).is_ok_and(|live| !live))
+        .collect();
     let mut dirs = vec![outbox(db_path)];
     dirs.extend(cloud_dir(conn));
     for seq in dead {
@@ -527,8 +545,15 @@ fn apply_change(conn: &Connection, c: &Change) -> rusqlite::Result<bool> {
         "config" => {
             if cfg!(mobile) {
                 myday::set_setting(conn, "mac_config", &c.data.to_string())?;
-                if let Some(v) = c.data.get("telemetry_crash").and_then(|v| v.as_str()).filter(|v| matches!(*v, "on" | "off")) {
-                    myday::set_setting(conn, crate::telemetry::CRASH, v)?;
+                // The Mac's report switch: off there is off here too (one switch for both).
+                if let Some(v) = c.data.get("telemetry").and_then(|v| v.as_str()).filter(|v| matches!(*v, "on" | "off")) {
+                    let was_on = crate::telemetry::enabled(conn);
+                    myday::set_setting(conn, crate::telemetry::MAC_SWITCH, v)?;
+                    if was_on && !crate::telemetry::enabled(conn) {
+                        if let Some(path) = conn.path().filter(|p| !p.is_empty()) {
+                            crate::telemetry::switched_off(conn, std::path::Path::new(path));
+                        }
+                    }
                 }
                 // The Mac's addresses as it saw them, so a phone keeps a good one after the Mac
                 // moves to a new address (iCloud, or while the old one still answers). Only a
@@ -672,9 +697,9 @@ pub fn config(conn: &Connection) -> rusqlite::Result<serde_json::Value> {
         "default_project": crate::rules::default_client(conn)?.map(|c| c.name),
         "excluded": crate::store::excluded(conn)?,
         "projects": myday::project_infos(conn),
-        // The person's answer to "Share crash reports" holds for their iPhone too: the phone has
-        // no consent screen of its own, and a crash there must reach PostHog when they said yes.
-        "telemetry_crash": myday::setting(conn, crate::telemetry::CRASH).unwrap_or_else(|| "off".into()),
+        // The Mac's "Share app reports" switch holds for the iPhone too: off on the Mac turns the
+        // phone's reports off.
+        "telemetry": if myday::setting(conn, crate::telemetry::SWITCH).as_deref() == Some("off") { "off" } else { "on" },
     }))
 }
 
@@ -690,21 +715,24 @@ pub fn snapshot(conn: &Connection, date: &str) -> Option<(serde_json::Value, i64
 /// Shares the last days as the Mac sees them, so the iPhone shows the merged, labeled day
 /// without a model of its own. Only when a day changed.
 pub fn publish_days(conn: &Connection, now: i64) {
-    publish_days_inner(conn, now, false)
+    publish_days_inner(conn, now, 0)
 }
 
-/// `fresh`: share today even if it was shared less than 5 minutes ago.
-fn publish_days_inner(conn: &Connection, now: i64, fresh: bool) {
+/// `fresh`: `SHARE_RECENT` shares today and yesterday even if shared less than 5 minutes ago,
+/// `SHARE_ALL` every day whatever its wait; 0 follows the timers.
+fn publish_days_inner(conn: &Connection, now: i64, fresh: u8) {
     let today = myday::date_of(now);
     // Two weeks, so the phone's Week has every day; unchanged days are skipped by their hash.
     for d in (0..14).rev().map(|i| myday::shift_date(&today, -i)) {
         // Building a day reads all of its rows, and a round runs every minute (more often while a
         // phone sends files): rebuilding two weeks each round kept a core busy (Dec 10). Today and
-        // yesterday at most every 5 minutes, older days every 30; an edit on the Mac or stepping
-        // away (`fresh`) shares them all at once.
+        // yesterday at most every 5 minutes, older days every 30; stepping away shares today and
+        // yesterday at once, an edit on the Mac every day (`fresh`).
         let stamp_key = format!("published_at_day:{d}");
-        let every = if d == today || d == myday::shift_date(&today, -1) { 5 * 60_000 } else { 30 * 60_000 };
-        if !fresh && myday::setting(conn, &stamp_key).and_then(|v| v.parse::<i64>().ok()).is_some_and(|t| now - t < every) {
+        let recent = d == today || d == myday::shift_date(&today, -1);
+        let every = if recent { 5 * 60_000 } else { 30 * 60_000 };
+        let now_anyway = fresh >= SHARE_ALL || (fresh >= SHARE_RECENT && recent);
+        if !now_anyway && myday::setting(conn, &stamp_key).and_then(|v| v.parse::<i64>().ok()).is_some_and(|t| now - t < every) {
             continue;
         }
         // Built, changed or not: the wait above counts from here.
@@ -990,7 +1018,7 @@ pub fn start(db_path: PathBuf) -> Sync {
                             open_lan();
                         }
                         let icloud = cloud_dir(&conn).is_some();
-                        let fresh = SHARE_NOW.swap(false, Ordering::SeqCst);
+                        let fresh = SHARE_NOW.swap(0, Ordering::SeqCst);
                         if cfg!(desktop) && (paired || icloud) {
                             publish_days_inner(&conn, crate::capture::now_ms(), fresh);
                             publish_config(&conn);
@@ -1003,7 +1031,7 @@ pub fn start(db_path: PathBuf) -> Sync {
                         got += r.files as i64;
                         let browse = browse_error.lock().ok().and_then(|b| b.clone());
                         let device = myday::device_id(&conn);
-                        log(&conn, &device, crate::capture::now_ms(), "round", &round_detail(trigger, fresh, &tried, &reach, browse.as_deref(), sent, got));
+                        log(&conn, &device, crate::capture::now_ms(), "round", &round_detail(trigger, fresh > 0, &tried, &reach, browse.as_deref(), sent, got));
                         // The phone got through after rounds that did not: tell the Mac what it
                         // tried, in the next round (asked for now, while the Mac is in reach).
                         if cfg!(mobile) && reached && hand_over(&conn, &device) {
@@ -1220,7 +1248,12 @@ fn serve(db_path: PathBuf) -> Option<u16> {
         .name("myday-lan".into())
         .spawn(move || {
             static OPEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-            for stream in listener.incoming().flatten() {
+            for stream in listener.incoming() {
+                // accept can keep failing (out of file descriptors): wait instead of spinning a core.
+                let Ok(stream) = stream else {
+                    std::thread::sleep(Duration::from_millis(200));
+                    continue;
+                };
                 // A caller from outside the local network is closed unanswered.
                 if !stream.peer_addr().is_ok_and(|a| local_address(a.ip())) {
                     continue;
@@ -2046,6 +2079,40 @@ mod tests {
         assert_eq!(q.questions.len(), 1);
         assert_eq!(v["unsure_blocks"].as_u64(), Some(q.questions.len() as u64));
         assert!(!q.questions[0].window_ids.is_empty(), "the phone answers with the Mac's window ids");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn compact_drops_files_that_hold_only_superseded_days() {
+        let dir = std::env::temp_dir().join(format!("myday-sync-compact-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("myday.sqlite");
+        let conn = crate::store::open(&db).unwrap();
+        record(&conn, "day", Some("2026-12-14"), &serde_json::json!({"v": 1}));
+        let a = flush(&conn, &db).unwrap().unwrap();
+        record(&conn, "day", Some("2026-12-14"), &serde_json::json!({"v": 2}));
+        record(&conn, "rule", Some("r"), &serde_json::json!({"n": 1}));
+        let b = flush(&conn, &db).unwrap().unwrap();
+        // A held only the first copy of the day: gone. B holds the newest copy.
+        assert!(!outbox(&db).join(&a).exists());
+        assert!(outbox(&db).join(&b).exists());
+        record(&conn, "day", Some("2026-12-14"), &serde_json::json!({"v": 3}));
+        let c = flush(&conn, &db).unwrap().unwrap();
+        // B's day is superseded now, but its rule still matters: B stays.
+        assert!(outbox(&db).join(&b).exists());
+        assert!(outbox(&db).join(&c).exists());
+        let live: Vec<String> = conn.prepare("SELECT data FROM changes WHERE kind = 'day' ORDER BY seq").unwrap().query_map([], |r| r.get(0)).unwrap().collect::<rusqlite::Result<_>>().unwrap();
+        assert_eq!(live, vec!["null".to_string(), "null".to_string(), r#"{"v":3}"#.to_string()]);
+        // The lookups compact makes go through indexes, not a scan of every change.
+        let plan: Vec<String> = conn
+            .prepare("EXPLAIN QUERY PLAN SELECT EXISTS (SELECT 1 FROM changes WHERE file_seq = 1 AND data != 'null')")
+            .unwrap()
+            .query_map([], |r| r.get(3))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert!(plan.iter().any(|p| p.contains("changes_by_file")), "{plan:?}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

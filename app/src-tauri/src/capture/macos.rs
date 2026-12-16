@@ -701,6 +701,38 @@ pub fn reveal(path: &std::path::Path) {
     let _ = Command::new("/usr/bin/open").arg("-R").arg(path).spawn();
 }
 
+/// The App Store category an installed app declares for itself (`LSApplicationCategoryType` in its
+/// Info.plist, "public.app-category.developer-tools"), or `None` when it is not installed or names
+/// none. The matcher reads it for apps on no list (`myday_core::matcher_v3::AppKinds`). Read once
+/// per app for the life of the process; an app installed later is read when first seen.
+pub fn declared_category(bundle_id: &str) -> Option<String> {
+    static KNOWN: std::sync::Mutex<Option<std::collections::HashMap<String, Option<String>>>> = std::sync::Mutex::new(None);
+    if let Some(known) = KNOWN.lock().ok().and_then(|k| k.as_ref().and_then(|m| m.get(bundle_id).cloned())) {
+        return known;
+    }
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
+    let app_path: Option<String> = objc2::rc::autoreleasepool(|_| {
+        let url = NSWorkspace::sharedWorkspace().URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle_id))?;
+        url.path().map(|p| p.to_string())
+    });
+    let found = app_path.and_then(|app| {
+        let out = Command::new("/usr/bin/plutil")
+            .args(["-extract", "LSApplicationCategoryType", "raw", "-o", "-"])
+            .arg(std::path::Path::new(&app).join("Contents/Info.plist"))
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())?;
+        let c = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        (!c.is_empty()).then_some(c)
+    });
+    if let Ok(mut k) = KNOWN.lock() {
+        k.get_or_insert_with(Default::default).insert(bundle_id.to_string(), found.clone());
+    }
+    found
+}
+
 /// The app's icon as a 64 px PNG, or `None` if the app is not installed or ships no `.icns` file
 /// (then the UI shows a letter). Slow (tens of ms): cache it.
 pub fn app_icon_png(bundle_id: &str, scratch: &std::path::Path) -> Option<Vec<u8>> {

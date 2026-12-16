@@ -1,0 +1,28 @@
+{
+  "points": [
+    {
+      "kind": "better",
+      "short": "App reports, like Firefox and Proton",
+      "title": "App reports, like Firefox and Proton",
+      "body": "MyDay now sends app reports the way Firefox and Proton do: crash reports and one small daily summary of how the app is running, never what you did. Your hours, apps, sites, titles, places and projects stay on your devices. One switch in Settings › Privacy turns it off (on your Mac it turns your iPhone's off too), and turning it off asks for this device's reports to be deleted. Setup no longer asks about it."
+    },
+    {
+      "kind": "better",
+      "short": "Updates arrive within the hour",
+      "title": "Updates arrive within the hour",
+      "body": "MyDay now looks for a new version every hour instead of every 6 hours, so fixes reach you the same day they ship. The check asks GitHub only whether a new version is out and carries nothing about you or your day."
+    },
+    {
+      "kind": "better",
+      "short": "New coding tools count as Work",
+      "title": "New coding tools count as Work",
+      "body": "An app MyDay has never heard of now counts by what it says it is: a coding tool that calls itself a developer tool counts as Work, a game as Play, without you sorting it first. Its helper windows count with it, and a window with no title yet no longer shows up as a second row of the same app."
+    },
+    {
+      "kind": "fixed",
+      "short": "Small fixes",
+      "title": "Small fixes",
+      "body": "On iPhone, “Your 24 hours” sits above the band again with its lanes button, and the day fades out under the Day, Week and Month buttons."
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { THIS_MAC } from "../../platform";
 import { useEffect, useState } from "react";
 import { siClaude } from "simple-icons";
 import { md } from "../api";
@@ -36,7 +37,7 @@ export function ClaudeBanner({ project }: { project?: string | null }) {
         <h2>
           Hey, we know you have <mark>Claude</mark>.
         </h2>
-        <p>Plug MyDay into it and just ask. It reads your days on this Mac; nothing goes anywhere until you connect it.</p>
+        <p>Plug MyDay into it and just ask. It reads your days on {THIS_MAC}; nothing goes anywhere until you connect it.</p>
         <div className="hxa-claude-acts">
           <button className="hxa-claude-cta" onClick={() => (location.hash = "day/view/settings/claude")}>
             Connect MCP <span aria-hidden="true">→</span>

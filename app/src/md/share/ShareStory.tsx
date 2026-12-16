@@ -9,7 +9,8 @@ import { createPortal } from "react-dom";
 import { inTauri } from "../../api";
 import { md, type DayView } from "../api";
 import { buildStoryDay } from "./data";
-import { LAYOUTS, storyHtml, type StoryOpts } from "./layouts";
+import { FORMATS, postHtml } from "./formats";
+import { LAYOUTS, type StoryOpts } from "./layouts";
 import { installStoryStyles, storyPng } from "./render";
 import { caption, composeUrl, type Network } from "./social";
 import "./share.css";
@@ -51,8 +52,10 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
   }, [date]);
 
   const sd = useMemo(() => (view ? buildStoryDay(view) : null), [view]);
+  // Instagram keeps the 9:16 story; X, LinkedIn, Reddit and Anywhere get their own shape.
+  const fmt = FORMATS[net];
 
-  // The biggest 9:16 frame that fits the stage.
+  // The biggest frame of the format's shape that fits the stage.
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -60,10 +63,10 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
       const W = el.clientWidth,
         H = el.clientHeight - 72;
       let h = Math.max(200, H),
-        w = (h * 9) / 16;
+        w = (h * fmt.w) / fmt.h;
       if (w > W * 0.84) {
         w = W * 0.84;
-        h = (w * 16) / 9;
+        h = (w * fmt.h) / fmt.w;
       }
       setSize({ w: Math.floor(w), h: Math.floor(h) });
     };
@@ -71,7 +74,7 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [fmt]);
 
   const go = (i: number) => {
     const t = track.current;
@@ -108,7 +111,7 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
     setNote(null);
     setBusy("Drawing your day...");
     try {
-      const png = await storyPng(storyHtml(layout.k, sd, opts));
+      const png = await storyPng(postHtml(layout.k, sd, opts, fmt), fmt.w, fmt.h);
       if (!inTauri) {
         const a = document.createElement("a");
         a.href = `data:image/png;base64,${png}`;
@@ -139,7 +142,7 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
     }
   }
 
-  const scale = size.w / 1080;
+  const scale = size.w / fmt.w;
   // On the body: the Journal's top bar blurs what's behind it, which would trap a fixed overlay inside the bar.
   return createPortal(
     <div className={`mds-share ${platform}`} role="dialog" aria-modal="true" aria-label="Share your day">
@@ -153,6 +156,8 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
         </div>
       </div>
 
+      <div className="mds-cols">
+      <div className="mds-prev">
       <div className="mds-stage" ref={stage}>
         {err && <div className="mds-err">{err}</div>}
         {!sd && !err && <div className="mds-wait">Loading your day...</div>}
@@ -170,7 +175,7 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
               <div className="mds-slide" key={l.k}>
                 <button className="mds-frame" style={{ width: size.w, height: size.h }} onClick={() => go(i)} aria-label={`${l.name} style`} tabIndex={-1}>
                   {Math.abs(i - idx) <= 1 ? (
-                    <div className="mds-scale" style={{ transform: `scale(${scale})` }} dangerouslySetInnerHTML={{ __html: storyHtml(l.k, sd, opts) }} />
+                    <div className="mds-scale" style={{ width: fmt.w, height: fmt.h, transform: `scale(${scale})` }} dangerouslySetInnerHTML={{ __html: postHtml(l.k, sd, opts, fmt) }} />
                   ) : null}
                 </button>
                 <div className="mds-name">
@@ -199,11 +204,9 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
         ))}
       </div>
 
-      <div className="mds-toggles">
-        <Toggle on={opts.logo} label="App logos" onChange={(logo) => setOpts((o) => ({ ...o, logo }))} />
-        <Toggle on={opts.proj} label="Project names" onChange={(proj) => setOpts((o) => ({ ...o, proj }))} />
       </div>
-
+      <div className="mds-side">
+      <div className="mds-sec">Where it's going</div>
       <div className="mds-nets" role="radiogroup" aria-label="Where it's going">
         {NETS.map(([k, name]) => (
           <button key={k} role="radio" aria-checked={net === k} className={net === k ? "on" : ""} onClick={() => pick(k)}>
@@ -211,6 +214,23 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
           </button>
         ))}
       </div>
+      <div className="mds-shape">
+        {fmt.ratio} · {fmt.w} × {fmt.h}
+      </div>
+      <div className="mds-sec">Style</div>
+      <div className="mds-styles" role="radiogroup" aria-label="Style">
+        {LAYOUTS.map((l, i) => (
+          <button key={l.k} role="radio" aria-checked={i === idx} className={i === idx ? "on" : ""} onClick={() => go(i)}>
+            {l.name}
+          </button>
+        ))}
+      </div>
+      <div className="mds-sec">What it shows</div>
+      <div className="mds-toggles">
+        <Toggle on={opts.logo} label="App logos" onChange={(logo) => setOpts((o) => ({ ...o, logo }))} />
+        <Toggle on={opts.proj} label="Project names" onChange={(proj) => setOpts((o) => ({ ...o, proj }))} />
+      </div>
+      <div className="mds-sec">What the post says</div>
       <label className="mds-cap">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} spellCheck aria-label="What the post says" />
       </label>
@@ -250,6 +270,8 @@ export default function ShareStory({ date, platform, onClose }: { date: string; 
       </div>
       <div className="mds-foot" aria-live="polite">
         {busy ?? note ?? "Only categories and times, unless you switch on logos or projects. Drawn on this device, nothing is sent to us."}
+      </div>
+      </div>
       </div>
     </div>,
     document.body,

@@ -102,7 +102,7 @@ pub fn start(db_path: PathBuf, status: SharedStatus) {
                     let _ = std::fs::remove_file(&path);
                     continue;
                 }
-                shrink(&path);
+                // Already 1600 px at quality 60: the Mac's helper saves it that way, and so does Windows.
                 let window_id: Option<i64> = conn.query_row("SELECT id FROM sessions WHERE ended_at >= ?1 ORDER BY id DESC LIMIT 1", [now - 15_000], |r| r.get(0)).ok();
                 let due = window_id.is_some_and(|w| w != last_ocr.0) || now - last_ocr.1 >= OCR_EVERY_MS;
                 let text = if due {
@@ -157,12 +157,18 @@ pub fn clean(conn: &rusqlite::Connection, root: &Path, now: i64) {
     }
     files.sort_by_key(|f| f.1);
     let mut total: u64 = files.iter().map(|f| f.2).sum();
+    // Oldest first, so what goes is always the oldest files: their rows are cleared in one
+    // statement by time (indexed), not one full scan of the table per file by path.
+    let mut gone_upto: Option<i64> = None;
     for (p, at, size) in files {
         if at < now - KEEP_MS || total > CAP_BYTES {
             let _ = std::fs::remove_file(&p);
             total = total.saturating_sub(size);
-            let _ = conn.execute("UPDATE screen_text SET path = NULL WHERE path = ?1", [p.to_string_lossy()]);
+            gone_upto = Some(gone_upto.map_or(at, |g| g.max(at)));
         }
+    }
+    if let Some(upto) = gone_upto {
+        let _ = conn.execute("UPDATE screen_text SET path = NULL WHERE at <= ?1 AND path IS NOT NULL", [upto]);
     }
     if let Ok(days) = std::fs::read_dir(root) {
         for d in days.flatten() {
@@ -194,7 +200,7 @@ fn grab(path: &Path, bundle: Option<&str>) -> Option<Grab> {
     (cmd.status().is_ok_and(|s| s.success()) && path.exists()).then_some(Grab)
 }
 
-/// The primary screen, saved at most 1600 px wide at JPEG quality 60 (what `shrink` makes on the Mac).
+/// The primary screen, saved at most 1600 px wide at JPEG quality 60 (what the helper saves on the Mac).
 #[cfg(windows)]
 fn grab(path: &Path, _bundle: Option<&str>) -> Option<Grab> {
     let (bgra, w, h) = crate::capture::windows::capture_screen()?;
@@ -224,16 +230,6 @@ fn read_text(_path: &Path, grab: &Grab) -> String {
 
 fn sips(args: &[&str]) -> bool {
     Command::new("/usr/bin/sips").args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success())
-}
-
-/// Resizes a capture in place to at most 1600 px wide, JPEG quality 60 (Windows saves it that way).
-#[cfg(windows)]
-pub fn shrink(_path: &Path) {}
-
-#[cfg(not(windows))]
-pub fn shrink(path: &Path) {
-    let p = path.to_string_lossy();
-    sips(&["-Z", "1600", "-s", "format", "jpeg", "-s", "formatOptions", "60", &p, "--out", &p]);
 }
 
 /// A small thumbnail next to the screenshot (`<at>-t.jpg`), made once.

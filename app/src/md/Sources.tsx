@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { md, type CategoryDef, type CategoryRuleView, type ClassDefault, type PermissionKind, type SetupState, type TvFound, type TvReport, type TvStatus } from "./api";
 import { AppIcon, asOf, catColor, catName, errText, SiteAvatar, useAppIcons } from "./ui";
-import { isWindows, WINDOWS_NOTE } from "../platform";
+import { THIS_MAC, WINDOWS_NOTE, isWindows } from "../platform";
 
 type Src = { name: string; d: string; perm?: PermissionKind; phone?: boolean; always?: boolean };
 const SOURCES: Src[] = [
   { name: "Apps and idle time", d: "Which app is in front and when you step away.", always: true },
   { name: "Websites", d: "The address in each browser. macOS asks once per browser.", perm: "automation" },
-  { name: "Window titles and screenshots", d: "Which document, chat or tab. One screenshot every 10 s while you work, read by OCR on this Mac, kept 3 days.", perm: "screen_recording" },
+  { name: "Window titles and screenshots", d: `Which document, chat or tab. One screenshot every 10 s while you work, read by OCR on ${THIS_MAC}, kept 3 days.`, perm: "screen_recording" },
   { name: "See what's on your screen", d: "Today's Screen Time totals and details from apps like Claude and Slack.", perm: "accessibility" },
   { name: "Your activity on iPhone and this computer", d: "Per-app use on every device signed in to your Apple ID.", perm: "full_disk_access" },
   { name: "MyDay on iPhone", d: "Apple Health (sleep, workouts, steps) and phone usage by category.", phone: true },
@@ -107,7 +107,7 @@ function tvState(t: TvStatus): { text: string; cls: string } {
     case "no_adb_port":
       return { text: "Debugging is off on the TV", cls: "warn" };
     case "no_adb":
-      return { text: "Needs adb on this Mac", cls: "warn" };
+      return { text: `Needs adb on ${THIS_MAC}`, cls: "warn" };
     case "offline":
       return { text: t.last_pull ? `Off or away · read ${asOf(t.last_pull)}` : "Off or away", cls: "" };
     default:
@@ -168,7 +168,7 @@ export function AndroidTv() {
         </span>
       </div>
       <p className="m-small m-muted" style={{ marginTop: 6 }}>
-        Google TV and Android TV sets keep a few days of which app was on screen. MyDay reads that log over your Wi-Fi every few hours, so TV time lands on your day even if the Mac was closed. App names and times only; nothing leaves this computer. MyDay only talks to a TV you add here, and only looks for TVs when you click the button.
+        Google TV and Android TV sets keep a few days of which app was on screen. MyDay reads that log over your Wi-Fi every few hours, so TV time lands on your day even if the computer was closed. App names and times only; nothing leaves this computer. MyDay only talks to a TV you add here, and only looks for TVs when you click the button.
       </p>
       {r?.tvs.map((t) => {
         const st = tvState(t);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds, signs and publishes a MyDay release for testers. Installed copies check the feed a minute
-# after launch and every 6 hours, back up their database, then update themselves.
+# after launch and every hour, back up their database, then update themselves.
 #
 #   npm run release -- 1.0.1 "What changed"
 #
@@ -224,4 +224,4 @@ step "Check"
 sleep 3
 curl -fsSL "$BASE/latest/download/latest.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log("  live version:", JSON.parse(s).version))'
 echo
-echo "Released $VERSION. Installed copies update within 6 hours (or Settings > Updates > Check now)."
+echo "Released $VERSION. Installed copies update within the hour (or Settings > Updates > Check now)."

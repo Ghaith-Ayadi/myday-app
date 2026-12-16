@@ -3,6 +3,7 @@
  * phone's sheet. A two-line header (what, when and one fact), then rows: a row is its label's
  * button, a chevron opens what is inside it, and everything else lives under the header's "···".
  */
+import { YOUR_MAC } from "../../platform";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { api, inTauri } from "../../api";
@@ -46,6 +47,8 @@ import {
   summarize,
   whenText,
   whyText,
+  declaredWhy,
+  bare,
   withMoved,
   type Grouping,
   type Label,
@@ -233,7 +236,7 @@ function Panel({
     if (target.card) return <CardTitle card={target.card} big tapToEdit={mobile} onSaved={onChanged} />;
     if (target.title) return target.filter?.app && target.title.includes(".") ? appName(target.title) : target.title;
     if (sort === "sleep") return "Sleep";
-    if (sort === "away" || (kind === "block" && empty)) return shown.length ? "Away from your Mac" : "Away from screens";
+    if (sort === "away" || (kind === "block" && empty)) return shown.length ? `Away from ${YOUR_MAC}` : "Away from screens";
     const top = seedsByThing(shown).sort((a, b) => b.entries.reduce((x, e) => x + e.ms, 0) - a.entries.reduce((x, e) => x + e.ms, 0))[0];
     return top?.name ?? "Your time";
   })();
@@ -616,7 +619,7 @@ function Panel({
               <div>
                 <p>
                   {kind === "site" ? hostOf(target.filter!.domain!) : titleText} is <b>{labelName({ category: appDefault.category, project: appDefault.project }, cats)}</b> by default
-                  {appDefault.source === "catalog" ? ", from MyDay's list of apps and sites" : ""}.
+                  {appDefault.source === "catalog" ? (declaredWhy(appDefault.why) ? `, because ${bare(appDefault.why ?? "").split("; ")[0]}` : ", from MyDay's list of apps and sites") : ""}.
                 </p>
                 <div className="sp-acts">
                   <button

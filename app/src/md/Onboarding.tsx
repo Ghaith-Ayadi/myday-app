@@ -4,12 +4,11 @@ import "@fontsource/bricolage-grotesque/latin-600.css";
 import "./onboarding.css";
 import "./fun.css";
 import { inTauri } from "../api";
-import { isWindows } from "../platform";
+import { THIS_MAC, YOUR_MAC, isWindows } from "../platform";
 import { md, type PermissionKind, type SetupState } from "./api";
 import { permGranted } from "./Sources";
 import { HL, PaidEntry } from "./Plans";
 import { keepLabel, ProjectsStep, useProjects } from "./ProjectsStep";
-import { TelemetryStep, type TelemetryChoice } from "./Telemetry";
 import { PAYWALL, permissionUrl } from "./plan";
 import { VignetteAsk, VignetteLock, VignetteSort } from "./Vignettes";
 import { IPHONE_APP_URL, MAC_STEPS, type MacStep } from "./onboardingFlow";
@@ -52,7 +51,6 @@ export default function Onboarding() {
   const [primer, setPrimer] = useState(false);
   const [entry, setEntry] = useState(false);
   // Both boxes start unticked: nothing is sent unless the person ticks it.
-  const [tel, setTel] = useState<TelemetryChoice>({ crash: false, usage: false });
   // A permission that only fully applies after a restart was asked for in this run: MyDay restarts
   // once, when the person moves on, not each time macOS offers "Quit & Reopen" (a tester, 8 Dec).
   const [restartDue, setRestartDue] = useState(false);
@@ -162,23 +160,22 @@ export default function Onboarding() {
     }
     go("iphone");
   };
+  // Projects is the last step: keeping (or skipping) them opens the day.
   const keepProjects = async () => {
-    if (await pj.confirm()) go("telemetry");
+    if (await pj.confirm()) await finish();
   };
   const skipProjects = () => {
     md.setSetting("projects_step", "skipped").catch(() => undefined);
-    go("telemetry");
+    finish();
   };
-  const finish = async () => {
+  async function finish() {
     try {
-      await md.setSetting("telemetry_crash", tel.crash ? "on" : "off");
-      await md.setSetting("telemetry_usage", tel.usage ? "on" : "off");
       await md.setSetting("onboarding_step", "done").catch(() => undefined);
       await md.finishOnboarding();
     } catch (e) {
       setErr(errText(e));
     }
-  };
+  }
 
   if (restarting)
     return (
@@ -215,8 +212,8 @@ export default function Onboarding() {
   const order = ["intro", "primer", "entry", "1", "2", "3", "4", "5"].indexOf(screen);
   const dir = order >= prevOrder.current ? 1 : -1;
   prevOrder.current = order;
-  const progress = step === 0 ? 0 : at === "telemetry" ? 0.96 : at === "claude" ? 0.15 : at === "iphone" ? 0.66 : at === "projects" ? 0.82 : 0.3 + (permsDone || !perms.length ? 0.3 : (Math.min(pi, perms.length) / perms.length) * 0.3);
-  // Windows has nothing to allow, so Setup skips the permissions screen: two steps, then the last question.
+  const progress = step === 0 ? 0 : at === "claude" ? 0.15 : at === "iphone" ? 0.66 : at === "projects" ? 0.82 : 0.3 + (permsDone || !perms.length ? 0.3 : (Math.min(pi, perms.length) / perms.length) * 0.3);
+  // Windows has nothing to allow, so Setup skips the permissions screen: two steps.
   const stepLabel =
     step === 0
       ? entry
@@ -226,11 +223,9 @@ export default function Onboarding() {
             ? "Two short steps"
             : "Four short steps"
           : "Welcome"
-      : at === "telemetry"
-        ? "One last question"
-        : isWindows
-          ? `${at === "projects" ? "Projects · 2" : "Claude · 1"} of 2`
-          : `${["Claude", "Permissions", "iPhone", "Projects"][step - 1]} · ${step} of 4`;
+      : isWindows
+        ? `${at === "projects" ? "Projects · 2" : "Claude · 1"} of 2`
+        : `${["Claude", "Permissions", "iPhone", "Projects"][step - 1]} · ${step} of 4`;
 
   return (
     <div className="m m-ob-win m-fun">
@@ -311,25 +306,12 @@ export default function Onboarding() {
                     Who are you <HL>working for</HL>?
                   </>
                 }
-                sub="We went through the last 4 weeks on this Mac (names, folders and timestamps, never what's inside) and found these. Keep, rename, merge or toss."
+                sub={`We went through the last 4 weeks on ${THIS_MAC} (names, folders and timestamps, never what's inside) and found these. Keep, rename, merge or toss.`}
               />
               <ProjectsStep pj={pj} />
             </>
           )}
 
-          {at === "telemetry" && (
-            <>
-              <FunTitle
-                title={
-                  <>
-                    <span aria-hidden="true">🥹</span> Share telemetry data with <HL>the developer</HL>?
-                  </>
-                }
-                sub="Tick what you're OK with, or nothing at all. Each box says exactly what goes out and why."
-              />
-              <TelemetryStep value={tel} onChange={setTel} />
-            </>
-          )}
         </div>
       </main>
 
@@ -431,12 +413,7 @@ export default function Onboarding() {
           )}
           {at === "projects" && (
             <button className="m-btn primary m-fun-cta" onClick={keepProjects} disabled={pj.busy || pj.loading}>
-              {keepLabel(pj, "Next")} <span aria-hidden="true">→</span>
-            </button>
-          )}
-          {at === "telemetry" && (
-            <button className="m-btn primary m-fun-cta" onClick={finish}>
-              {tel.crash || tel.usage ? "Share and open my day" : "Open my day"} <span aria-hidden="true">→</span>
+              {keepLabel(pj, "Open my day")} <span aria-hidden="true">→</span>
             </button>
           )}
         </div>
@@ -499,7 +476,7 @@ function ClaudeStep({ on, setOn }: { on: boolean; setOn: (v: boolean) => void })
         ) : null}
         <ul className="m-fun-notes">
           <li>Claude can read your days and change your rules.</li>
-          <li>Deleting time only works on this Mac.</li>
+          <li>Deleting time only works on {THIS_MAC}.</li>
           <li>Nothing is sent anywhere until you add MyDay to Claude yourself.</li>
         </ul>
       </div>
@@ -589,7 +566,7 @@ function Intro() {
         </div>
         <div className="m-fun-card" style={{ ["--i" as string]: 1 }}>
           <VignetteLock delay={CARD_IN(1)} />
-          <b>It stays on your Mac. Period.</b>
+          <b>It stays on {YOUR_MAC}. Period.</b>
           <span>Everything runs on this computer. Nothing leaves it, and we never see your data.</span>
         </div>
         <div className="m-fun-card" style={{ ["--i" as string]: 2 }}>
@@ -812,7 +789,7 @@ function PrivacyBlock() {
       </b>
       <ul>
         <li>Everything stays on your devices. There is no MyDay account and no MyDay server, so nobody at MyDay can see your day.</li>
-        <li>Screenshots are read on this Mac and deleted after 3 days. They never leave it, not even to your iPhone.</li>
+        <li>Screenshots are read on {THIS_MAC} and deleted after 3 days. They never leave it, not even to your iPhone.</li>
         <li>Private browser windows count as time only: no title, address or screenshot.</li>
         <li>Pause any time, or tell MyDay never to record an app or a site.</li>
       </ul>

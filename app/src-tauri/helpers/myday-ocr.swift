@@ -11,6 +11,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import ImageIO
 import Vision
 
 /// Window names that mark a private browser window (the same markers MyDay's capture uses). The
@@ -46,6 +47,27 @@ func frontWindow(of pid: pid_t) -> CGWindowID? {
     return nil
 }
 
+/// Rewrites the image at `path` in place as a JPEG at most `maxPixels` on its long side.
+func shrink(_ path: String, maxPixels: Int, quality: Double) -> Bool {
+    let url = URL(fileURLWithPath: path) as CFURL
+    guard let src = CGImageSourceCreateWithURL(url, nil) else { return false }
+    let opts: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+    ]
+    let tmp = path + ".part"
+    guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary),
+          let dst = CGImageDestinationCreateWithURL(URL(fileURLWithPath: tmp) as CFURL, "public.jpeg" as CFString, 1, nil)
+    else { return false }
+    CGImageDestinationAddImage(dst, img, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+    guard CGImageDestinationFinalize(dst) else {
+        try? FileManager.default.removeItem(atPath: tmp)
+        return false
+    }
+    return rename(tmp, path) == 0
+}
+
 let args = CommandLine.arguments
 if args.count >= 2 && args[1] == "--can-capture" {
     exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
@@ -69,7 +91,13 @@ if args.count >= 3 && args[1] == "--capture" {
     p.arguments = ["-x", "-o", "-l", String(window), "-t", "jpg", args[2]]
     try? p.run()
     p.waitUntilExit()
-    exit(p.terminationStatus)
+    if p.terminationStatus != 0 { exit(p.terminationStatus) }
+    // Retina captures are ~1 MB; 1600 px wide at quality 60 reads as well and is ~8x smaller.
+    // Done here, in this process, instead of a `sips` run per screenshot (one fewer process
+    // launch and image decode every 10 s).
+    // If that fails the full-size picture stays: still a screenshot.
+    _ = shrink(args[2], maxPixels: 1600, quality: 0.6)
+    exit(0)
 }
 guard args.count >= 2 else {
     FileHandle.standardError.write("usage: myday-ocr <image>\n".data(using: .utf8)!)

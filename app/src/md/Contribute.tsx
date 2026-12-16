@@ -1,3 +1,4 @@
+import { THIS_MAC } from "../platform";
 import { useCallback, useEffect, useState } from "react";
 import { inTauri } from "../api";
 import { md, type CategoryDef, type ContribCard, type ContribDeck, type ProjectInfo, type Verdict } from "./api";
@@ -187,7 +188,7 @@ export default function Contribute() {
                 Go to the first open card
               </button>
             )}
-            <p>Your answers already improve MyDay on this Mac. To help everyone, download the file, clean it with your own AI using the instructions at the top, and send it to us.</p>
+            <p>Your answers already improve MyDay on {THIS_MAC}. To help everyone, download the file, clean it with your own AI using the instructions at the top, and send it to us.</p>
             <div className="mc-actions end">
               <button className="mc-btn go" disabled={answered === 0} onClick={() => void exportRound()}>
                 Download file

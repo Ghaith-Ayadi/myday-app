@@ -4,6 +4,7 @@
  * come from MyDay's own day and week (md.day, md.week, md.breakdown), the same ones Today shows, not
  * the old per-app summary. Hovering a row opens the same side panel as before (App.tsx's Flyout).
  */
+import { THIS_MAC } from "../../platform";
 import { useEffect, useMemo, useState } from "react";
 import { useFlyRow } from "../../flyout";
 import { md, type DayView, type Entry, type WeekDay } from "../api";
@@ -149,7 +150,7 @@ export function GlanceApps({ offset, setOffset }: { offset: number; setOffset: (
         )}
         {onMac > 0 && (
           <div className="gj-sum">
-            <b>{dur(onMac)}</b> on this Mac
+            <b>{dur(onMac)}</b> on {THIS_MAC}
             {first && last ? (
               <span>
                 {clock(first)} to {clock(last)}
@@ -159,7 +160,7 @@ export function GlanceApps({ offset, setOffset }: { offset: number; setOffset: (
         )}
         <Rows title="Apps" rows={apps} kind="app" icon={(r) => <AppIcon bundle={r.bundle} name={r.name} icons={icons} size={18} />} />
         <Rows title="Websites" rows={sites} kind={null} limit={5} icon={(r) => <SiteMark host={r.key} />} />
-        {view && !apps.length && <p className="gj-note">{offset === 0 ? "Nothing on this Mac yet today." : "Nothing on this Mac that day."}</p>}
+        {view && !apps.length && <p className="gj-note">{offset === 0 ? `Nothing on ${THIS_MAC} yet today.` : `Nothing on ${THIS_MAC} that day.`}</p>}
         {!view && <p className="gj-note">Opening the day…</p>}
       </div>
     </div>

@@ -868,3 +868,13 @@ html.m-page body { overflow-x: hidden; }
 .hxa-shareask-tags li { background: #FF6A1A; color: #160b05; font-family: ui-monospace, "SF Mono", monospace; font-size: 12.5px; box-shadow: 0 10px 20px -14px #FF6A1A; }
 .hxa-shareask-tags li b { font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-weight: 600; margin-right: 6px; opacity: .7; }
 .hx button.hxa-chip.hxa-share svg { margin: -1px 0 0 -2px; }
+
+/* The numbers row carries no boxes (Ayadi, Dec 13: "uncontain. no background, no border"). The menu
+   bar popover's own .foot and .chip (styles.css) were reaching in: a tinted panel under each number
+   and an outline on each chip. */
+.hx .hxj-tile .foot { padding: 0; border: 0; background: none; }
+.hx .hxj-tile .chip, .hx .hxj-tile button.chip { border: 0; background: none; padding: 4px 10px 4px 0; }
+.hx .hxj-tile .chip:hover { background: none; }
+
+/* The top bar moves the window: no text selection when you grab it (Dec 14). */
+.hxa-top, .hxa-top * { -webkit-user-select: none; user-select: none; }

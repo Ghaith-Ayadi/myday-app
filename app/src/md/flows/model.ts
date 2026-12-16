@@ -106,7 +106,7 @@ function phoneSteps(s: Scenario, macFirst: boolean): Step[] {
     device: "phone",
     title: "iPhone · Hi",
     trigger: macFirst ? "MyDay opened on the iPhone for the first time, installed from the Mac's TestFlight code." : "MyDay opened on the iPhone for the first time: not paired, phone_onboarding not done.",
-    choices: ["Let's set it up →", "Later (skips the whole onboarding)"],
+    choices: ["Show me →"],
     params: { ui: "phone", start: "hi" },
   });
   const ask = watchStep(s.health, wearables(s.wear)) === "ask";
@@ -115,7 +115,7 @@ function phoneSteps(s: Scenario, macFirst: boolean): Step[] {
     id: "p-health",
     device: "phone",
     title: "iPhone · Apple Health",
-    trigger: "Let's set it up.",
+    trigger: "Scanned the Mac's code, or Carry on anyway.",
     choices: s.health === "granted" ? ["Continue →"] : s.health === "denied" ? ["Open Settings", "Not now"] : ["Allow Apple Health (iOS sheet)", "Not now"],
     params: { ui: "phone", start: "health" },
     note:
@@ -262,18 +262,9 @@ export function macFlow(s: Scenario): Step[] {
     device: "mac",
     title: "Mac · Your projects",
     trigger: "Next: your projects. The scan of the last 4 weeks started at the first step.",
-    choices: ["Keep, rename, merge or toss each", "I don't do projects", "Next →"],
+    choices: ["Keep, rename, merge or toss each", "I don't do projects", "Open my day →"],
     params: { ui: "mac", st: "projects" },
-  });
-  out.push({
-    kind: "frame",
-    id: "m-telemetry",
-    device: "mac",
-    title: "Mac · One last question",
-    trigger: "Kept the projects (or skipped them).",
-    choices: ["Crash reports (unticked)", "Usage numbers (unticked)", "Open my day →"],
-    params: { ui: "mac", st: "telemetry" },
-    note: "Straight into the day after this: no Quick check in onboarding.",
+    note: "The last step: straight into the day after this. No Quick check and no app-reports question in onboarding (reports are on; the switch is in Settings › Privacy).",
   });
   return out;
 }
@@ -294,8 +285,8 @@ export function phoneFlow(s: Scenario): Step[] {
       device: "phone",
       title: "iPhone · Phone only",
       trigger: "Carry on without a Mac.",
-      choices: ["The day from Health, places and Screen Time on this phone", "Its note points to the Mac app; Setup › Pair reopens pairing"],
-      params: { ui: "phone", start: "pair", clicks: ["Carry on without a Mac"] },
+      choices: ["The day from Health on this phone", "Its note points to the Mac app; Setup › Pair reopens pairing"],
+      params: { ui: "phone", start: "pair", clicks: ["Carry on without a Mac", "Carry on anyway"] },
     });
     out.push({
       kind: "todo",
@@ -304,7 +295,7 @@ export function phoneFlow(s: Scenario): Step[] {
       title: "iPhone · What phone-only means",
       trigger: "Carry on without a Mac.",
       choices: ["Got it", "Send me the Mac link"],
-      sketch: ["Phone only, for now", "You get: sleep, workouts, places.", "You miss: apps, sites, projects (the Mac).", "Pair any time: Setup › Pair with your Mac"],
+      sketch: ["Phone only, for now", "You get: sleep, workouts, steps.", "You miss: apps, sites, projects (the Mac).", "Pair any time: Setup › Pair with your Mac"],
     });
   }
   return out;
@@ -336,7 +327,7 @@ const onAfterWatch = PLACES_ON ? onPlaces : onPair;
 export const CHECKS: Check[] = [
   { id: "no-level-step", name: "No level step: Let's go opens Ask Claude", params: { ui: "mac", clicks: ["Find out where today went", "Let's go"] }, dom: (d) => button(d, "Next: permissions") && !has(d, '[aria-label="Level"]') },
   { id: "no-quick-check", name: "No Quick check step in the Mac onboarding", logic: () => !STEPS.some((s) => /quick|check/i.test(s)) },
-  { id: "last-step-opens-day", name: "The last Mac step goes straight to the day", params: { ui: "mac", st: "telemetry" }, dom: (d) => button(d, "Open my day") && ![...d.querySelectorAll("footer button")].some((b) => /quick check/i.test(b.textContent ?? "")) },
+  { id: "last-step-opens-day", name: "The last Mac step goes straight to the day", params: { ui: "mac", st: "projects" }, dom: (d) => button(d, "Open my day") && ![...d.querySelectorAll("footer button")].some((b) => /quick check/i.test(b.textContent ?? "")) },
   { id: "phone-after-perms", name: "Bring your iPhone is its own step, right after permissions", logic: () => STEPS.indexOf("iphone") === STEPS.indexOf("perms") + 1 },
   { id: "no-iphone-perm", name: "The permissions list does not ask for the iPhone too", logic: () => PERMS.every((p) => p.kind !== "iphone") },
   { id: "mac-asks-iphone", name: "The Mac shows its pairing code on the iPhone step", params: { ui: "mac", st: "iphone" }, dom: (d) => text(d).includes("Scan me with your iPhone") && has(d, ".m-qr svg") },
@@ -391,7 +382,7 @@ export const CHECKS: Check[] = [
   },
   { id: "health-unknown", name: "Health not asked → Not now skips the watch question", scenario: { health: "unknown" }, params: { ui: "phone", start: "health", clicks: ["Not now"] }, dom: onAfterWatch },
   { id: "pair-carry-on", name: "Phone pairing offers Carry on without a Mac", params: { ui: "phone", start: "pair" }, dom: (d) => button(d, "Scan the QR code") && button(d, "Carry on without a Mac") },
-  { id: "carry-on-home", name: "Carry on without a Mac lands on the phone's day", scenario: { link: "none" }, params: { ui: "phone", start: "pair", clicks: ["Carry on without a Mac"] }, dom: (d) => !has(d, ".pob") && has(d, ".hx") },
+  { id: "carry-on-home", name: "Carry on without a Mac lands on the phone's day", scenario: { link: "none" }, params: { ui: "phone", start: "pair", clicks: ["Carry on without a Mac", "Carry on anyway"] }, dom: (d) => !has(d, ".pob") && has(d, ".hx") },
   { id: "paired-names-mac", name: "Paired screen names the Mac", params: { ui: "phone", start: "paired", pp: true }, dom: (d) => text(d).includes(`Paired with ${MAC_NAME}`) },
   { id: "first-launch", name: "First launch on the phone shows onboarding", params: { ui: "needs" }, dom: (d) => d.body.dataset.needs === "true" },
   { id: "paired-skips", name: "A paired phone skips onboarding", params: { ui: "needs", pp: true }, dom: (d) => d.body.dataset.needs === "false" },

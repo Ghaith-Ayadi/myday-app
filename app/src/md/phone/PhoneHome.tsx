@@ -330,6 +330,8 @@ function PhoneApp({ onGuide }: { onGuide: () => void }) {
         )}
       </main>
 
+      {/* Content fades out before it passes under the floating Day / Week / Month bar (Dec 15). */}
+      {tab !== "setup" && <div className="px-foot-fade" aria-hidden="true" />}
       {tab !== "setup" && (
         <div className="px-foot">
           <nav className="px-dock" aria-label="Period">
@@ -371,7 +373,7 @@ function PhoneApp({ onGuide }: { onGuide: () => void }) {
               }}
             >
               <b>Sources and pairing</b>
-              <small>Your Mac, Health, places and projects</small>
+              <small>Your Mac, Health and projects</small>
             </button>
           </div>
         </BottomSheet>
@@ -734,7 +736,7 @@ const PDay = memo(function PDay({
 
       {phone && !phone.paired && items.length > 0 && (
         <div className="m-nudge px-nudge">
-          <b style={{ color: "var(--ink)" }}>MyDay is best with the Mac app.</b> The Mac sees your work; this iPhone adds sleep, walks, places and phone time. Pair them in Settings.
+          <b style={{ color: "var(--ink)" }}>You need the Mac app first.</b> Without it, MyDay can't see your work. This iPhone adds your sleep and steps. Pair them in Settings.
         </div>
       )}
 

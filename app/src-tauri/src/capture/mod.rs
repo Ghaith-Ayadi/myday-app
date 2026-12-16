@@ -305,8 +305,10 @@ struct Probe {
     ports: PortMemory,
     /// `ports` changed and should be saved.
     ports_dirty: bool,
-    /// A terminal window's folder found from its shells, per (pid, title), re-read every 30 s.
-    terminal_folders: std::collections::HashMap<(i32, String), (std::time::Instant, Option<String>)>,
+    /// The working folders of a terminal app's shells, per pid, re-read every 30 s. Keyed by the
+    /// process, not the window title: agent spinners change the title every sample, and a key with
+    /// the title ran `ps` and `lsof` every 2 s. The title still picks among the folders each sample.
+    terminal_folders: std::collections::HashMap<i32, (std::time::Instant, Vec<String>)>,
     /// The terminal you last typed into and its folder, re-read every 10 s or when you type into
     /// another one (see `typed_folder`).
     typed_tty: Option<(String, std::time::Instant, Option<String>)>,
@@ -368,24 +370,23 @@ impl Probe {
         if !is_terminal(bundle) {
             return None;
         }
-        let key = (pid, title.unwrap_or("").to_string());
-        if let Some((at, f)) = self.terminal_folders.get(&key) {
-            if at.elapsed() < Duration::from_secs(30) {
-                return f.clone();
+        let cwds = match self.terminal_folders.get(&pid) {
+            Some((at, cwds)) if at.elapsed() < Duration::from_secs(30) => cwds.clone(),
+            _ => {
+                let cwds = shell_folders(pid);
+                if self.terminal_folders.len() > 64 {
+                    self.terminal_folders.clear();
+                }
+                self.terminal_folders.insert(pid, (std::time::Instant::now(), cwds.clone()));
+                cwds
             }
-        }
-        let cwds = shell_folders(pid);
+        };
         let named = title.and_then(|t| cwds.iter().find(|c| title_names(t, c)));
         let f = named.or_else(|| {
             let roots: HashSet<String> = cwds.iter().filter_map(|c| project_root(c, &home)).collect();
             (roots.len() == 1).then(|| cwds.iter().find(|c| project_root(c, &home).is_some()).unwrap())
         });
-        let f = f.and_then(|c| project_root(c, &home));
-        if self.terminal_folders.len() > 64 {
-            self.terminal_folders.clear();
-        }
-        self.terminal_folders.insert(key, (std::time::Instant::now(), f.clone()));
-        f
+        f.and_then(|c| project_root(c, &home))
     }
 
     /// The folder of the terminal typed into in the last 3 seconds: the tty that last read a
@@ -1042,6 +1043,8 @@ fn shell_folders(pid: i32) -> Vec<String> {
 
 /// The terminal device (e.g. "ttys004") of this user that read a keystroke within `within`: the
 /// newest access time among /dev/ttys*. A shell or agent reads its tty only when you type.
+/// Unix only (tty access times); Windows has no /dev/ttys*.
+#[cfg(unix)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn last_typed_tty(home: &str, within: Duration) -> Option<String> {
     use std::os::unix::fs::MetadataExt;

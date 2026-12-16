@@ -1,3 +1,4 @@
+import { MOD } from "../platform";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Status } from "../api";
 import { useFlyRow } from "../flyout";
@@ -178,13 +179,13 @@ export function Glance({ status }: { status: Status | null }) {
           </button>
         )}
         <button className="m-btn primary" onClick={() => md.openDay()}>
-          Open MyDay <span className="m-kbd" style={{ color: "inherit", opacity: 0.6 }}>⌘O</span>
+          Open MyDay <span className="m-kbd" style={{ color: "inherit", opacity: 0.6 }}>{MOD}O</span>
         </button>
       </div>
       <div className="m-between" style={{ marginTop: 8 }}>
         <span className="m-xs m-faint">{view?.devices.length ? `${view.devices.length} device${view.devices.length === 1 ? "" : "s"} · ${settleWords(view)}` : ""}</span>
         <button className="m-btn ghost sm" onClick={() => api.quit()}>
-          Quit MyDay <span className="m-kbd">⌘Q</span>
+          Quit MyDay <span className="m-kbd">{MOD}Q</span>
         </button>
       </div>
     </div>

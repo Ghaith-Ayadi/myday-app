@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-14",
+  "points": [
+    {
+      "kind": "better",
+      "short": "Claude knows more of your time",
+      "title": "Ask Claude about any stretch of days",
+      "body": "Claude can now read totals for any stretch of days (a month, the last 30 days), list your projects with when you last worked on each, and tell you how much time went to one app or site, like “how much YouTube this month”. It still sees app, site and project names only, never what was on your screen, and it all stays on this Mac."
+    },
+    {
+      "kind": "better",
+      "short": "Sharing fits each app",
+      "title": "Share pictures in the right shape for each app",
+      "body": "Share your day now shows the picture on the left and your choices on the right. Instagram keeps its full-screen story. X gets a wide picture, LinkedIn and Reddit a tall one, and Anywhere a square, and every style is redrawn for its shape: on X your day runs left to right.",
+      "image": "1.1.5-share.jpg"
+    },
+    {
+      "kind": "fixed",
+      "short": "MyDay uses far less CPU",
+      "title": "MyDay no longer keeps a core busy",
+      "body": "Tidying up what MyDay shares with your iPhone could take minutes each time and ran every few minutes, so MyDay often kept a whole core of your Mac busy. It now takes a fraction of a second. Screenshots, iPhone app time and terminal folders are also read with less work."
+    },
+    {
+      "kind": "fixed",
+      "short": "Small fixes",
+      "title": "Small fixes",
+      "body": "You can move the window by grabbing anywhere on its top bar again."
+    }
+  ]
+}

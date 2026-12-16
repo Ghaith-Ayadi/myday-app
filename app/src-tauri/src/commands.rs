@@ -175,7 +175,7 @@ fn mark_fixed(c: &rusqlite::Connection, start: i64, end: i64, category: &str, pr
 
 fn nudge(state: &tauri::State<'_, Db>) {
     // An edit: share every published day in this round, not when its wait runs out.
-    sync::share_now();
+    sync::share_all_now();
     if let Some(s) = state.sync.lock().ok().as_ref().and_then(|s| s.as_ref()) {
         s.nudge.store(true, std::sync::atomic::Ordering::SeqCst);
     }
@@ -381,11 +381,11 @@ pub async fn quick_check_skip(state: tauri::State<'_, Db>, key: String, start: i
 #[tauri::command]
 pub async fn set_setting(state: tauri::State<'_, Db>, key: String, value: String) -> Result<(), String> {
     // Only settings the UI owns.
-    const ALLOWED: &[&str] = &["onboarded", "phone_onboarding", "ai", "batch_engine", "screenshots", "sync_icloud", "paused_until", "support_asked", "automation_asked", "merge_policy", "quick_check_last", "onboarding_step", "onboarding_perms", "projects_step", "claude_banner_dismissed", "month_coach_seen", "rules_walk", "trial_started", "support_remind_at", "menubar_style", "matcher", "telemetry_crash", "telemetry_usage", "mcp_write", "settings_section", "screen_text_days", "site_icons", "site_icons_live", "auto_update", "update_check", "late_sleep_notice", "share_asked", "share_remind_at"];
+    const ALLOWED: &[&str] = &["onboarded", "phone_onboarding", "ai", "batch_engine", "screenshots", "sync_icloud", "paused_until", "support_asked", "automation_asked", "merge_policy", "quick_check_last", "onboarding_step", "onboarding_perms", "projects_step", "claude_banner_dismissed", "month_coach_seen", "rules_walk", "trial_started", "support_remind_at", "menubar_style", "matcher", "telemetry", "mcp_write", "settings_section", "screen_text_days", "site_icons", "site_icons_live", "auto_update", "update_check", "late_sleep_notice", "share_asked", "share_remind_at"];
     if !ALLOWED.contains(&key.as_str()) {
         return Err(format!("{key} is not a setting"));
     }
-    if (key.starts_with("telemetry_") || key == "mcp_write" || key == "site_icons" || key == "site_icons_live" || key == "auto_update" || key == "update_check" || key == "late_sleep_notice") && !matches!(value.as_str(), "on" | "off") {
+    if (key == "telemetry" || key == "mcp_write" || key == "site_icons" || key == "site_icons_live" || key == "auto_update" || key == "update_check" || key == "late_sleep_notice") && !matches!(value.as_str(), "on" | "off") {
         return Err(format!("{key} is on or off"));
     }
     if key == "screen_text_days" && !value.parse::<u32>().is_ok_and(|d| d <= 3650) {
@@ -402,6 +402,9 @@ pub async fn set_setting(state: tauri::State<'_, Db>, key: String, value: String
     }
     if key == "paused_until" {
         sync::record(&c, "setting", Some("paused_until"), &serde_json::json!({"value": value}));
+    }
+    if key == crate::telemetry::SWITCH && value == "off" {
+        crate::telemetry::switched_off(&c, &state.path);
     }
     #[cfg(desktop)]
     if key == "menubar_style" {

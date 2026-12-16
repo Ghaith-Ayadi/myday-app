@@ -8,6 +8,7 @@
  * side panel as before (App.tsx's Flyout), so the drill-down into apps, sites, accounts and windows
  * is unchanged. The legacy glance (Glance.tsx) stays as it was; App.tsx picks one.
  */
+import { MOD } from "../../platform";
 import "@fontsource/bricolage-grotesque/latin-500.css";
 import "@fontsource/bricolage-grotesque/latin-600.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -136,7 +137,7 @@ export function GlanceJournal({ status }: { status: Status | null }) {
   return (
     <div className="gj-card">
       <header className="gj-head">
-        <button className="gj-brand" onClick={() => md.openDay()} title="Open MyDay (⌘O)">
+        <button className="gj-brand" onClick={() => md.openDay()} title={`Open MyDay (${MOD}O)`}>
           <MydayMark size={20} />
           <span>MyDay</span>
         </button>
@@ -307,7 +308,7 @@ export function GlanceJournal({ status }: { status: Status | null }) {
 
       <div className="gj-actions">
         <button className="gj-btn primary" onClick={() => md.openDay()}>
-          Open MyDay <kbd>⌘O</kbd>
+          Open MyDay <kbd>{MOD}O</kbd>
         </button>
       </div>
     </div>

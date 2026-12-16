@@ -1,5 +1,5 @@
 /**
- * Draws a story to a 1080x1920 PNG on the device: the story's HTML goes into an SVG
+ * Draws a story (1080x1920) or a post (its own size) to a PNG on the device: the story's HTML goes into an SVG
  * <foreignObject> with the fonts inlined, the SVG is drawn to a canvas, the canvas becomes a PNG.
  * WebKit (the iPhone and Mac webviews) keeps the canvas readable for this.
  */
@@ -27,7 +27,7 @@ export const FONT_CSS = [
   face("MDS Mono", mono600, "600"),
 ].join("");
 
-/** The story frame, as in the design: 1080x1920, its own type and defaults. */
+/** The story frame, as in the design: 1080x1920 (a post sets its own size inline), its own type and defaults. */
 export const STORY_CSS = `.mds-story{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;
 --display:"MDS Display",ui-sans-serif,system-ui,sans-serif;--sans:"MDS Sans",ui-sans-serif,system-ui,sans-serif;--mono:"MDS Mono",ui-monospace,Menlo,monospace;
 font-family:var(--sans);font-size:16px;font-weight:400;line-height:normal;letter-spacing:normal;text-align:left;color:#ececea;
@@ -54,16 +54,16 @@ function load(src: string) {
 }
 
 /** The story as a PNG, base64 without the data: prefix. */
-export async function storyPng(html: string): Promise<string> {
+export async function storyPng(html: string, w = 1080, h = 1920): Promise<string> {
   const holder = document.createElement("div");
   holder.innerHTML = html;
   const story = holder.firstElementChild;
   if (!story) throw new Error("Nothing to draw.");
   const xhtml = new XMLSerializer().serializeToString(story);
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">` +
-    `<foreignObject x="0" y="0" width="1080" height="1920">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:1080px;height:1920px;overflow:hidden">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+    `<foreignObject x="0" y="0" width="${w}" height="${h}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${w}px;height:${h}px;overflow:hidden">` +
     `<style>${FONT_CSS}${STORY_CSS}</style>${xhtml}</div></foreignObject></svg>`;
   const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   // WebKit loads fonts inside an SVG image on its own schedule: draw once to warm them up, then
@@ -73,10 +73,10 @@ export async function storyPng(html: string): Promise<string> {
   const img = await load(src);
   await new Promise((r) => setTimeout(r, 50));
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No canvas on this device.");
-  ctx.drawImage(img, 0, 0, 1080, 1920);
+  ctx.drawImage(img, 0, 0, w, h);
   return canvas.toDataURL("image/png").replace(/^data:image\/png;base64,/, "");
 }

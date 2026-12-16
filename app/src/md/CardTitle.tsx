@@ -1,3 +1,4 @@
+import { THIS_MAC } from "../platform";
 import { useEffect, useRef, useState } from "react";
 import { md, type Card } from "./api";
 import { cardTitle, errText } from "./ui";
@@ -5,7 +6,7 @@ import { cardTitle, errText } from "./ui";
 /** A tiny faint mark after titles the batch model wrote. */
 export function AiMark({ card }: { card: Card }) {
   return card.name_source === "ai" ? (
-    <span className="m-aimark" title="Named automatically, on this Mac">
+    <span className="m-aimark" title={`Named automatically, on ${THIS_MAC}`}>
       ai
     </span>
   ) : null;

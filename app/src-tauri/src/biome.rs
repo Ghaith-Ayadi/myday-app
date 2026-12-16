@@ -206,6 +206,10 @@ pub fn relabel_chats(conn: &Connection, catalog: &Catalog, rules: &myday_core::r
     Ok(changed)
 }
 
+/// How far before the last import a file must have been written to be read again: the longest
+/// span kept (6 h) and the hour of overlap `biome_since` already holds.
+const SPAN_MARGIN_MS: i64 = 7 * 3_600_000;
+
 /// Reads new iPhone app time since the last import into `phone.app` events. Returns how many
 /// were added. The first run takes everything the stream still has (about four weeks).
 pub fn import(conn: &Connection) -> rusqlite::Result<usize> {
@@ -223,7 +227,16 @@ pub fn import(conn: &Connection) -> rusqlite::Result<usize> {
     for device in iphones() {
         let dir = stream_dir().join(&device);
         let Ok(list) = std::fs::read_dir(&dir) else { continue };
-        let mut files: Vec<PathBuf> = list.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+        // Only files written since a while before the last import: the stream keeps about four
+        // weeks of files, and parsing all of them every two minutes kept the Mac busy for nothing
+        // (a file is only appended to, then left alone). The margin covers an app opened in an
+        // older file and closed in a newer one (spans over 6 h are dropped below anyway).
+        let written_after = (since > 0).then(|| std::time::UNIX_EPOCH + std::time::Duration::from_millis((since - SPAN_MARGIN_MS).max(0) as u64));
+        let mut files: Vec<PathBuf> = list
+            .flatten()
+            .filter(|e| e.metadata().is_ok_and(|m| m.is_file() && written_after.is_none_or(|after| m.modified().is_ok_and(|t| t >= after))))
+            .map(|e| e.path())
+            .collect();
         files.sort();
         let mut recs: Vec<(bool, i64, String)> = files.iter().flat_map(|f| read_segb(f)).collect();
         recs.sort_by_key(|r| r.1);
@@ -283,12 +296,21 @@ pub fn last_sync() -> Option<i64> {
     c.query_row("SELECT MAX(last_sync_date) FROM DevicePeer WHERE platform = 2", [], |r| r.get::<_, Option<f64>>(0)).ok().flatten().map(|s| (s * 1000.0) as i64)
 }
 
-/// When the newest iPhone record on this Mac is from, for Sources.
+/// When the newest iPhone record on this Mac is from, for Sources. Records are only appended, so
+/// the newest is in each device's most recently written file: only that one is read.
 pub fn latest() -> Option<i64> {
     iphones()
         .iter()
         .filter_map(|d| std::fs::read_dir(stream_dir().join(d)).ok())
-        .flat_map(|l| l.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect::<Vec<_>>())
+        .filter_map(|l| {
+            l.flatten()
+                .filter_map(|e| {
+                    let m = e.metadata().ok().filter(|m| m.is_file())?;
+                    Some((m.modified().ok()?, e.path()))
+                })
+                .max_by_key(|(t, _)| *t)
+                .map(|(_, p)| p)
+        })
         .flat_map(|f| read_segb(&f))
         .map(|r| r.1)
         .max()

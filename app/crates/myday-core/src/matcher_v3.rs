@@ -722,8 +722,9 @@ struct Hit {
 struct Prepared {
     class: Class,
     class_why: String,
-    /// The class came from a site named in the title, not from an address: a firm class is then
-    /// only fairly sure (`conf::LEAN`), never sure.
+    /// The class came from a site named in the title, not from an address, or from the category
+    /// an app on no list declares for itself: a firm class is then only fairly sure
+    /// (`conf::LEAN`), never sure.
     title_site: bool,
     hits: Vec<Hit>,
     evidence: Evidence,
@@ -927,6 +928,75 @@ fn broad_folder(folder: &str, repo_roots: &[String]) -> bool {
         && repo_roots.iter().any(|r| r.starts_with(&format!("{f}/")))
 }
 
+/// What an app not on MyDay's list says it is: the App Store category its developer gave it
+/// (`LSApplicationCategoryType` on macOS, "Developer Tools", "Graphics & Design", "Games"). A new
+/// coding tool (Orca, a week old) is on no list yet but calls itself a developer tool. Only
+/// categories that say what the time is count; "Productivity", "Business", "Utilities" or
+/// "Entertainment" hold work and life alike and say nothing. Helpers (`com.acme.app.helper`)
+/// take their app's category. The app answers through `probe` (it reads the app's Info.plist),
+/// once per bundle id; with no probe (tests, the phone) nothing is declared.
+pub struct AppKinds {
+    probe: Box<dyn Fn(&str) -> Option<String> + Send + Sync>,
+    cache: Mutex<HashMap<String, Option<Class>>>,
+}
+
+impl Default for AppKinds {
+    fn default() -> Self {
+        AppKinds::with_probe(|_| None)
+    }
+}
+
+impl AppKinds {
+    /// `probe` gives the category an installed app declares (`public.app-category.developer-tools`).
+    pub fn with_probe(probe: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> AppKinds {
+        AppKinds { probe: Box::new(probe), cache: Mutex::new(HashMap::new()) }
+    }
+
+    /// The class an app's declared category stands for, if it says what the time is.
+    pub fn class_of(&self, bundle_id: &str) -> Option<Class> {
+        if bundle_id.trim().is_empty() {
+            return None;
+        }
+        if let Some(hit) = self.cache.lock().unwrap_or_else(|e| e.into_inner()).get(bundle_id) {
+            return *hit;
+        }
+        let found = crate::catalog::bundle_and_parents(bundle_id)
+            .find_map(|b| (self.probe)(b))
+            .and_then(|c| declared_class(&c));
+        self.cache.lock().unwrap_or_else(|e| e.into_inner()).insert(bundle_id.to_string(), found);
+        found
+    }
+}
+
+/// The class of an App Store category, for the few that say what the time is.
+pub fn declared_class(category: &str) -> Option<Class> {
+    let c = category.trim().to_lowercase();
+    let c = c.strip_prefix("public.app-category.").unwrap_or(&c);
+    match c {
+        "developer-tools" => Some(Class::Building),
+        "graphics-design" => Some(Class::Making),
+        "games" => Some(Class::Gaming),
+        c if c.ends_with("-games") => Some(Class::Gaming),
+        _ => None,
+    }
+}
+
+/// The app's name for "why", else its bundle id.
+fn app_label(w: &Window) -> &str {
+    let n = w.app_name.trim();
+    if n.is_empty() { &w.bundle_id } else { n }
+}
+
+/// How an app's declared category reads in "why": "Orca calls itself a developer tool".
+fn declared_words(class: Class) -> &'static str {
+    match class {
+        Class::Building => "a developer tool",
+        Class::Making => "a design app",
+        Class::Gaming => "a game",
+        _ => "this kind of app",
+    }
+}
+
 /// Finds the deepest git repo holding a folder: walks up looking for `.git` (a directory or a
 /// file), stopping at the first hit, never at or above the home folder. Answers are cached per
 /// folder, so labeling many windows walks the disk once per distinct folder.
@@ -1051,6 +1121,8 @@ pub struct EngineV3 {
     pub class_defaults: HashMap<Class, String>,
     /// Finds the repo of a folder, cached per folder.
     pub repo_finder: RepoFinder,
+    /// What apps not on the list say they are (their App Store category).
+    pub app_kinds: AppKinds,
     compiled: Vec<CompiledRule>,
     words_index: WordIndex,
     /// Deepest first: (folder, project) of narrow work rules on a repo path.
@@ -1100,6 +1172,7 @@ impl EngineV3 {
             claude_links: HashMap::new(),
             class_defaults: HashMap::new(),
             repo_finder: RepoFinder::on_disk(&std::env::var("HOME").unwrap_or_default()),
+            app_kinds: AppKinds::default(),
             compiled: Vec::new(),
             words_index: WordIndex {
                 phrases: HashMap::new(),
@@ -1255,6 +1328,15 @@ impl EngineV3 {
         self.engine.catalog.site_in_title(w.title.as_deref()?)
     }
 
+    /// The class an app on no list declares for itself (see `AppKinds`): only for an app's own
+    /// window, never a site in a browser.
+    fn declared(&self, w: &Window) -> Option<Class> {
+        if w.domain.as_deref().is_some_and(|d| !d.trim().is_empty()) || w.private {
+            return None;
+        }
+        self.app_kinds.class_of(&w.bundle_id)
+    }
+
     fn life_class(&self, title: &str) -> Option<Class> {
         let w = words(title);
         let ws: Vec<&str> = w.split(' ').filter(|s| !s.is_empty()).collect();
@@ -1310,6 +1392,11 @@ impl EngineV3 {
         }
         let titled = self.title_site(w);
         let entry = titled.or_else(|| self.entry(w));
+        if entry.is_none() {
+            if let Some(c) = self.declared(w) {
+                return (c, format!("{} calls itself {}", app_label(w), declared_words(c)));
+            }
+        }
         let mut class = entry.and_then(|e| e.class).unwrap_or(Class::Open);
         let mut why = match (titled, entry) {
             (Some(e), _) => format!("The title names {} (no web address was read)", e.name),
@@ -1662,7 +1749,8 @@ impl EngineV3 {
                 Prepared {
                     class,
                     class_why,
-                    title_site: self.title_site(w).is_some(),
+                    title_site: self.title_site(w).is_some()
+                        || (self.entry(w).is_none() && self.declared(w).is_some()),
                     hits,
                     evidence,
                     narrow_project,
@@ -3099,6 +3187,70 @@ mod tests {
             end: (min + mins) * 60_000,
             ..Default::default()
         }
+    }
+
+    /// An engine whose apps declare these App Store categories (bundle id, category).
+    fn declaring(list: &'static [(&'static str, &'static str)]) -> EngineV3 {
+        let mut e = engine();
+        e.app_kinds = AppKinds::with_probe(move |b| {
+            list.iter().find(|(id, _)| *id == b).map(|(_, c)| c.to_string())
+        });
+        e
+    }
+
+    #[test]
+    fn an_app_on_no_list_that_calls_itself_a_developer_tool_is_work() {
+        // Orca (Dec 15 2026): a week-old coding tool on no list, 55 minutes Unsorted.
+        let e = declaring(&[("com.stablyai.orca", "public.app-category.developer-tools")]);
+        let mut w = win(1, "com.stablyai.orca", None, "Orca", None, None, 0, 55);
+        w.app_name = "Orca".into();
+        let l = e.label(&w, None, None);
+        assert_eq!(l.category, cat::WORK, "{l:?}");
+        assert!(l.confidence >= Label::ASK && l.confidence < conf::FIRM_CLASS, "{l:?}");
+        assert!(l.why.starts_with("Orca calls itself a developer tool"), "{}", l.why);
+        // Its helper windows (a "computer use" prompt, a GPU process) are the app's.
+        let mut h = win(2, "com.stablyai.orca.computer-use", None, "Enable Orca Computer Use", None, None, 60, 1);
+        h.app_name = "Orca Computer Use".into();
+        assert_eq!(e.label(&h, None, None).category, cat::WORK);
+        // With no probe (tests, the phone) it stays what it was: unsure.
+        assert_eq!(engine().label(&w, None, None).category, cat::UNSORTED);
+    }
+
+    #[test]
+    fn the_list_beats_what_an_app_says_it_is() {
+        // Discord and 1Password call themselves developer tools; MyDay's list knows better.
+        let e = declaring(&[("net.whatsapp.WhatsApp", "public.app-category.developer-tools")]);
+        let w = win(1, "net.whatsapp.WhatsApp", None, "Lina", None, None, 0, 30);
+        assert_eq!(e.class_of(&w).0, Class::Messaging);
+    }
+
+    #[test]
+    fn only_categories_that_say_what_the_time_is_count() {
+        assert_eq!(declared_class("public.app-category.developer-tools"), Some(Class::Building));
+        assert_eq!(declared_class("public.app-category.graphics-design"), Some(Class::Making));
+        assert_eq!(declared_class("public.app-category.puzzle-games"), Some(Class::Gaming));
+        for c in ["public.app-category.productivity", "public.app-category.business", "public.app-category.utilities", "public.app-category.entertainment", "public.app-category.video", ""] {
+            assert_eq!(declared_class(c), None, "{c}");
+        }
+        // A browser's web app is never the browser, and a site keeps the site's say.
+        let e = declaring(&[("com.google.Chrome", "public.app-category.developer-tools")]);
+        let pwa = win(1, "com.google.Chrome.app.agimnkijcaahngcdmfeangaknmldooml", None, "YouTube", None, None, 0, 5);
+        assert_eq!(e.class_of(&pwa).0, Class::Open);
+    }
+
+    #[test]
+    fn helpers_are_their_apps_but_a_maker_is_not_an_app() {
+        let p: Vec<&str> = crate::catalog::bundle_and_parents("com.stablyai.orca.helper.GPU").collect();
+        assert_eq!(p, ["com.stablyai.orca.helper.GPU", "com.stablyai.orca.helper", "com.stablyai.orca"]);
+        let p: Vec<&str> = crate::catalog::bundle_and_parents("com.acme.app2").collect();
+        assert_eq!(p, ["com.acme.app2"]);
+        let p: Vec<&str> = crate::catalog::bundle_and_parents("com.google.Chrome.app.keep").collect();
+        assert_eq!(p, ["com.google.Chrome.app.keep"]);
+        let p: Vec<&str> = crate::catalog::bundle_and_parents("x").collect();
+        assert_eq!(p, ["x"]);
+        // Slack's helper is Slack.
+        let w = win(1, "com.tinyspeck.slackmacgap.helper", None, "x", None, None, 0, 5);
+        assert_eq!(Catalog::shipped().lookup(&w).map(|e| e.name.as_str()), Some("Slack"));
     }
 
     /// How sure the project is (0 when the label has none).

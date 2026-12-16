@@ -1,3 +1,4 @@
+import { THIS_MAC } from "../platform";
 import { useEffect, useMemo, useState } from "react";
 import "./projects.css";
 import { md, type AccountQuestion, type ConfirmedProjects, type Discovery, type Evidence, type ProjectCandidate, type ProjectKind } from "./api";
@@ -533,7 +534,7 @@ export function ProjectsSheet({ existing, onClose }: { existing: string[]; onClo
           <h1 className="m-fun-h1">
             Here's what you've <mark className="m-hl">been up to</mark>.
           </h1>
-          <p className="m-fun-sub">The last 4 weeks on this Mac: names, folders and timestamps, never what's inside. Keep, rename, merge or toss.</p>
+          <p className="m-fun-sub">The last 4 weeks on {THIS_MAC}: names, folders and timestamps, never what's inside. Keep, rename, merge or toss.</p>
         </div>
         <ProjectsStep pj={pj} />
       </div>

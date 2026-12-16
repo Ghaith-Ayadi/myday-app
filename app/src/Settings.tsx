@@ -1,3 +1,4 @@
+import { THIS_MAC, isWindows } from "./platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Client, type Conditions, type Excluded, type PlayRule, type Rule, type Status, type Summary, type UpdateState } from "./api";
 import { AppIcon } from "./App";
@@ -224,7 +225,7 @@ export function Clients({ focus, find }: { focus?: { name: string } | null; find
             </div>
           </div>
         )}
-        <Row label="Find my projects" hint="Suggests projects from the last 4 weeks on this Mac: browser profiles, Slack and Notion workspaces, repos.">
+        <Row label="Find my projects" hint={`Suggests projects from the last 4 weeks on ${THIS_MAC}: browser profiles, Slack and Notion workspaces, repos.`}>
           <button className="btn" onClick={() => setFinding(true)}>
             Find my projects
           </button>
@@ -952,7 +953,7 @@ export function DataPane() {
       <Group note="Plain SQLite: sessions, breaks, projects, rules. Readable with sqlite3, or by Claude.">
         <Row label="Database" hint={<code className="path">{status?.db_path ?? ""}</code>}>
           <button className="btn ghost" onClick={() => api.revealDatabase()}>
-            Show in Finder
+            {isWindows ? "Show in Explorer" : "Show in Finder"}
           </button>
         </Row>
       </Group>
@@ -1050,7 +1051,7 @@ export function UpdatesPane() {
               ? `Up to date. Checked at ${new Date(u.checked_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}.`
               : checks === false
                 ? "Checks only when you press Check for updates."
-                : "Checks a minute after launch, then every 6 hours.";
+                : "Checks a minute after launch, then every hour.";
   return (
     <Group note={source ? undefined : "Updates install themselves and keep your permissions. Your data is backed up before each one, in Application Support/Myday/backups."}>
       <Row label={`MyDay ${u.version}`} hint={hint}>
@@ -1065,7 +1066,7 @@ export function UpdatesPane() {
         )}
       </Row>
       {!source && (
-        <Row label="Check for updates" hint="On: MyDay asks GitHub every 6 hours whether a new version is out. That request carries nothing about you or your day. Off: it asks only when you press Check for updates.">
+        <Row label="Check for updates" hint="On: MyDay asks GitHub every hour whether a new version is out. That request carries nothing about you or your day. Off: it asks only when you press Check for updates.">
           <Toggle
             on={checks !== false}
             disabled={checks === null}

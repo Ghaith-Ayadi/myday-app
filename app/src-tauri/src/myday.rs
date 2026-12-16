@@ -424,6 +424,12 @@ pub fn build_engine_v3(conn: &Connection) -> rusqlite::Result<myday_core::matche
     let mut e = myday_core::matcher_v3::EngineV3::with_options(base, accounts(conn)?, aliases, repo_roots(conn));
     e.claude_links = claude_links(conn);
     e.class_defaults = class_defaults(conn);
+    // Apps on no list say what they are through their App Store category (a new coding tool that
+    // calls itself a developer tool is Work, fairly sure). Only this Mac's installed apps answer.
+    #[cfg(target_os = "macos")]
+    {
+        e.app_kinds = myday_core::matcher_v3::AppKinds::with_probe(crate::capture::macos::declared_category);
+    }
     Ok(e)
 }
 
@@ -3695,6 +3701,32 @@ mod real {
             let w = &l.window;
             println!("{} {} min | {:?} {:?} | {} {:?} {:?} {}", w.id, (w.end - w.start) / 60_000, w.title, w.project, l.label.category, l.label.project, l.label.source, l.label.why);
         }
+    }
+
+    /// What a day costs to build, piece by piece, on a COPY of the real database:
+    /// `MYDAY_DB=<copy> cargo test --release real_day_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_day_cost() {
+        let path = std::env::var("MYDAY_DB").expect("MYDAY_DB (a COPY of the database)");
+        let conn = crate::store::open(std::path::Path::new(&path)).unwrap();
+        let now = crate::capture::now_ms();
+        let (s, e) = super::day_bounds(&super::today()).unwrap();
+        let t = |what: &str, f: &mut dyn FnMut()| {
+            let t0 = std::time::Instant::now();
+            f();
+            println!("{what:<28} {:>6} ms", t0.elapsed().as_millis());
+        };
+        t("v3_fingerprint", &mut || drop(super::v3_fingerprint(&conn).unwrap()));
+        t("engine_v3 (first)", &mut || drop(super::engine_v3(&conn).unwrap()));
+        t("engine_v3 (cached)", &mut || drop(super::engine_v3(&conn).unwrap()));
+        t("engine (v2 base)", &mut || drop(super::engine(&conn).unwrap()));
+        t("day_parts today", &mut || drop(super::day_parts(&conn, s, e).unwrap()));
+        t("quick_check_upto all", &mut || drop(super::quick_check_upto(&conn, now, true, usize::MAX).unwrap()));
+        t("build_day today", &mut || drop(super::build_day(&conn, &super::today(), now).unwrap()));
+        t("build_day today again", &mut || drop(super::build_day(&conn, &super::today(), now).unwrap()));
+        t("build_day yesterday", &mut || drop(super::build_day(&conn, &super::shift_date(&super::today(), -1), now).unwrap()));
+        t("breakdown today", &mut || drop(super::breakdown(&conn, s, e, None, None, None, None).unwrap()));
     }
 
     /// The popover's Apps tab against the day's tiles, old and new: `MYDAY_DB=... cargo test real_summary -- --ignored --nocapture`.

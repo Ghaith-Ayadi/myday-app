@@ -37,13 +37,13 @@ npm run app:build
 
 You get a MyDay.app built from code you can read, with nothing from us in between. Then turn off your Wi-Fi and use it for a day. It keeps working.
 
-Want to watch it live? Run a network monitor like LuLu or Little Snitch. Left alone, the only connections are to your own devices, your TV and our update check.
+Want to watch it live? Run a network monitor like LuLu or Little Snitch. Left alone, the only connections are to your own devices, your TV, our update check and app reports.
 
 ## What "never leaves your devices" means, line by line.
 
 ### 1. We don't see anything at all.
 
-All your data remains on your devices. MyDay reads what macOS and iOS already record about you, and keeps your day in a database on your Mac. There is no MyDay server that holds your timeline, so there's nothing for us to look at, sell or leak.
+All your data remains on your devices. MyDay reads what macOS and iOS already record about you, and keeps your day in a database on your Mac. There is no MyDay server that holds your timeline, so there's nothing for us to look at, sell or leak. The app does report how it's running, following the standard set by Mozilla and Proton, two privacy-first companies. [Here's exactly what it sends](https://trymyday.com/telemetry).
 
 ### 2. No AI reads your day. Unless you ask.
 
@@ -63,7 +63,7 @@ MIT licensed. The capture code, the rules, the sync, the MCP server, the app. If
 
 ### 6. What this website tracks: visits, clicks, downloads, and waitlist emails.
 
-This website works differently from the app. It uses PostHog analytics to see which pages you open, what you click, which country you are in, and which site or campaign link sent you here. If you're in the EU, the UK or Switzerland, that runs without cookies and without any ID that follows you, and we only add a cookie and record your visit (scrolls and clicks; anything you type is masked) if you tap “Sure” on the little notice. Everywhere else the cookie and the recording are on by default. Don’t want any of it? [Opt out](https://trymyday.com/privacy) and this browser stops sending anything beyond an anonymous count. Outside the EU, your browser also remembers which site sent you, in the open tab only, so a download can be counted with where your visit started. If you join the Windows or Android waitlist, we keep your email and which platform you picked, in a private store on the server that runs this website. We never use that email for tracking, and there is no newsletter. We write once, when your platform ships, and never share or sell it. Want it deleted? Write to <hello@trymyday.com>.
+This website works differently from the app. It uses PostHog analytics to see which pages you open, what you click, which country you are in, and which site or campaign link sent you here. It uses a cookie and records your visit (scrolls and clicks; anything you type is masked). That's the same for everyone, wherever you are. Don’t want any of it? [Opt out](https://trymyday.com/privacy) and this browser stops sending anything beyond an anonymous count. Your browser also remembers which site sent you, in the open tab only, so a download can be counted with where your visit started. If you join the Windows or Android waitlist, we keep your email and which platform you picked, in a private store on the server that runs this website. We never use that email for tracking, and there is no newsletter. We write once, when your platform ships, and never share or sell it. Want it deleted? Write to <hello@trymyday.com>.
 
 ### 7. The cookie offer stands.
 
@@ -165,7 +165,7 @@ Nothing about your day ever goes out. MyDay only goes online for a few small thi
 - Update checks: every few hours it asks GitHub if there's a new version. You can switch this off in Settings › Updates, and then it only checks when you press Check now.
 - Site icons, only if you turn them on: icons for about 1,500 well-known sites come built into the app, and other sites show a letter. Switch on "Fetch icons for other sites" in Settings › Privacy and MyDay asks each new site (and Slack, for workspace logos) for its little icon once.
 - Claude, only if you connect it, and only when you ask it something.
-- Crash and usage reports, only if you said yes to sharing them.
+- App reports: how MyDay is running, never what you did. We follow the standard set by Mozilla and Proton. Switch it off any time in Settings › Privacy. [Here's exactly what's sent](https://trymyday.com/telemetry).
 
 ### What happens to the text on my screen?
 

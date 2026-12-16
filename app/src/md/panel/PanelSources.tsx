@@ -1,4 +1,5 @@
 /** Time another source owns: sleep, the TV, the iPhone, away from every screen, estimated days. */
+import { THE_MAC, YOUR_MAC } from "../../platform";
 import { useState, type ReactNode } from "react";
 import { md, type BlockDetail, type MdEvent } from "../api";
 import { asOf, errText } from "../ui";
@@ -200,9 +201,9 @@ export function AwayRows({ away, dayEnd }: { away: NonNullable<BlockDetail["away
   const list = away.filter((a) => a.end - a.start >= 60_000);
   if (!list.length) return null;
   return (
-    <section className="sp-section" aria-label="What the Mac saw">
+    <section className="sp-section" aria-label={`What ${THE_MAC} saw`}>
       <div className="sp-sh">
-        <span className="sp-lab">What the Mac saw</span>
+        <span className="sp-lab">What {THE_MAC} saw</span>
       </div>
       <div className="sp-list">
         {list.map((a) => (
@@ -211,7 +212,7 @@ export function AwayRows({ away, dayEnd }: { away: NonNullable<BlockDetail["away
               <span className="sp-swatch" style={{ width: 10, height: 10, background: "var(--untracked)", boxShadow: "inset 0 0 0 1px var(--line)" }} />
             </span>
             <span className="sp-open">
-              <span className="sp-name">{AWAY_NAME[a.kind] ?? "Away from the Mac"}</span>
+              <span className="sp-name">{AWAY_NAME[a.kind] ?? `Away from ${THE_MAC}`}</span>
               <span className="sp-num sp-sec">{clockRange(a.start, a.end, dayEnd)}</span>
             </span>
             <span />
@@ -232,7 +233,7 @@ export function MacAlso({ entries }: { entries: PEntry[] }) {
   const top = [...by].sort((a, b) => b[1] - a[1]);
   return (
     <p className="sp-sec sp-also">
-      Also on your Mac: {top.slice(0, 3).map(([n]) => n).join(", ")}
+      Also on {YOUR_MAC}: {top.slice(0, 3).map(([n]) => n).join(", ")}
       {top.length > 3 ? ` and ${top.length - 3} more` : ""}, <span className="sp-num">{dur(total)}</span>
     </p>
   );

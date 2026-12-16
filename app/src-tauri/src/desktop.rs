@@ -305,6 +305,7 @@ fn request_accessibility() -> bool {
 }
 
 #[tauri::command]
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn open_privacy_settings(pane: String) {
     let anchor = match pane.as_str() {
         "automation" => "Privacy_Automation",
@@ -320,6 +321,11 @@ fn open_privacy_settings(pane: String) {
 fn reveal_database(state: tauri::State<AppState>) {
     #[cfg(target_os = "macos")]
     capture::macos::reveal(&state.db_path);
+    // Explorer opens the folder with the database selected.
+    #[cfg(windows)]
+    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", state.db_path.display())).spawn();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let _ = state;
 }
 
 #[tauri::command]
@@ -1639,7 +1645,9 @@ pub fn run() {
                 .build(app)?;
 
             // iPhone app time from the Mac's synced Biome stream (needs Full Disk Access), every 2 min.
+            // Mac only: Windows has no Biome stream and no Safari.
             let biome_db = db_path.clone();
+            if cfg!(target_os = "macos") {
             std::thread::Builder::new()
                 .name("myday-biome".into())
                 .spawn(move || loop {
@@ -1663,6 +1671,7 @@ pub fn run() {
                     std::thread::sleep(Duration::from_secs(120));
                 })
                 .ok();
+            }
 
             // History backfill: about 28 days before install, once Full Disk Access is granted.
             crate::backfill::start(db_path.clone(), app.handle().clone());

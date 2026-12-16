@@ -1,3 +1,4 @@
+import { THIS_MAC, YOUR_MAC } from "../platform";
 import { useEffect, useState } from "react";
 import "@fontsource/bricolage-grotesque/latin-500.css";
 import "@fontsource/bricolage-grotesque/latin-600.css";
@@ -109,7 +110,7 @@ export function PaidEntry({ onStart }: { onStart: () => void }) {
         <br />
         Or build it yourself for free, <HL>no grudge</HL> 😉
       </h1>
-      <p className="m-fun-lead">Free for {TRIAL_DAYS} days, then {PRICE} a month. No credit card, cancel anytime. Either way, everything runs on your Mac.</p>
+      <p className="m-fun-lead">Free for {TRIAL_DAYS} days, then {PRICE} a month. No credit card, cancel anytime. Either way, everything runs on {YOUR_MAC}.</p>
       <div className="m-pl-two" role="radiogroup" aria-label="How you'd like to run MyDay">
         <button className="m-pl-card m-fun-tile" role="radio" aria-checked={pick === "trial"} onClick={() => setPick("trial")}>
           <span className="m-tile-check" aria-hidden="true">
@@ -139,7 +140,7 @@ export function PaidEntry({ onStart }: { onStart: () => void }) {
           <BuildTerminal />
           <ul>
             <li>The whole app is on GitHub</li>
-            <li>Follow the guide, build on your Mac</li>
+            <li>Follow the guide, build on {YOUR_MAC}</li>
           </ul>
         </button>
       </div>
@@ -222,7 +223,7 @@ function Ended() {
       <h1 className="m-fun-h1 hero">
         Your {TRIAL_DAYS} days are <HL>up</HL>.
       </h1>
-      <p className="m-fun-lead">Here's your time statement. Those hours stay on this Mac whatever you choose.</p>
+      <p className="m-fun-lead">Here's your time statement. Those hours stay on {THIS_MAC} whatever you choose.</p>
       <div className="m-receipt" aria-label={`Time statement: ${total} hours sorted`}>
         <div className="m-receipt-head">
           <MydayMark size={28} live />

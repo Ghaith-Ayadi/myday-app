@@ -80,6 +80,14 @@ export function pickableCategories(cats: CategoryDef[]) {
 
 /* ---------- entries ---------- */
 
+/** The title as it tells windows apart: a window with no title yet (the first second of a new
+ * window) and one titled just the app's name ("Orca" in Orca) are the same thing, so they are one
+ * row, never two rows that both read "Orca". */
+export function titleKey(w: { title?: string | null; app_name: string }): string {
+  const t = (w.title ?? "").trim();
+  return t.toLowerCase() === w.app_name.trim().toLowerCase() ? "" : t;
+}
+
 /** A block's windows as entries: one per window identity and label, clipped to the block, with each run kept. */
 export function entriesFromWindows(ws: WindowDetail[], start: number, end: number): PEntry[] {
   const out = new Map<string, PEntry>();
@@ -87,7 +95,7 @@ export function entriesFromWindows(ws: WindowDetail[], start: number, end: numbe
     const a = Math.max(w.start, start);
     const b = Math.min(w.end, end);
     if (b <= a) continue;
-    const key = [w.bundle_id, w.title ?? "", w.domain ?? "", w.project ?? "", w.account ?? "", label.category, label.project ?? ""].join("\u001f");
+    const key = [w.bundle_id, titleKey(w), w.domain ?? "", w.project ?? "", w.account ?? "", label.category, label.project ?? ""].join("\u001f");
     const e = out.get(key);
     if (e) {
       e.ms += b - a;
@@ -529,6 +537,9 @@ export function sureWords(c: number) {
   return `${c >= 0.9 ? "very sure" : c >= 0.7 ? "fairly sure" : c >= 0.5 ? "not very sure" : "unsure"} (${pct}%)`;
 }
 
+/** Whether a "why" is an app's own App Store category, not MyDay's list. */
+export const declaredWhy = (why: string | null | undefined) => / calls itself (a|an|this) /.test(why ?? "");
+
 /** One plain sentence for why time got its label: "Acme, because of your rule: folder ~/code/acme." */
 export function whyText(d: { source: Source; why: string; confidence: number }, label: string, humanize: (s: string) => string = (s) => s) {
   const why = humanize(bare(d.why));
@@ -546,6 +557,8 @@ export function whyText(d: { source: Source; why: string; confidence: number }, 
     case "classifier":
       return `${label}, from patterns in your past days${reason ? `: ${reason}` : ""}.${sure}`;
     case "catalog":
+      // An app on no list that says what it is ("Orca calls itself a developer tool").
+      if (declaredWhy(d.why)) return `${label}, because ${bare(d.why).split("; ")[0]}.${sure}`;
       return `${label}, from MyDay's list of apps and sites${reason ? `: ${reason}` : ""}.`;
     default:
       return `${label} by default: nothing else said otherwise.`;

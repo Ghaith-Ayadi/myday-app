@@ -90,6 +90,24 @@ test("windows become entries clipped to the block, one per identity and label", 
   assert.equal(es[0], model);
 });
 
+test("a window with no title yet and one titled just the app's name are one row (Orca, Dec 15)", () => {
+  const orca = { bundle_id: "com.stablyai.orca", app_name: "Orca", project: null };
+  const es = entriesFromWindows([win(1, 0, 1, { ...orca, title: null }), win(2, 1, 20, { ...orca, title: "Orca" }), win(3, 30, 31, { ...orca, title: "" }), win(4, 31, 50, { ...orca, title: "Orca" })], at(0), at(60));
+  assert.equal(es.length, 1);
+  assert.equal(es[0].times, 4);
+  assert.equal(es[0].ms, 40 * MIN);
+  // A real title is still its own row.
+  assert.equal(entriesFromWindows([win(1, 0, 10, { ...orca, title: "Orca" }), win(2, 10, 20, { ...orca, title: "myday: fix sleep" })], at(0), at(60)).length, 2);
+});
+
+test("an app's own category reads as its reason, not as MyDay's list", () => {
+  assert.equal(
+    whyText({ source: "catalog", why: "Orca calls itself a developer tool", confidence: 0.7 }, "Work"),
+    "Work, because Orca calls itself a developer tool. MyDay was fairly sure (70%).",
+  );
+  assert.equal(whyText({ source: "catalog", why: "Cursor is building", confidence: 0.9 }, "Work"), "Work, from MyDay's list of apps and sites: Cursor is building.");
+});
+
 test("events become entries; overlapping samples count once", () => {
   const ev = (id: string, kind: string, a: number, b: number, label: string | null, source: string | null = null): MdEvent => ({ id, device_id: "p", kind, start: at(a), end: at(b), label, source });
   const es = entriesFromEvents(

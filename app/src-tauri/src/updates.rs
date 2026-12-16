@@ -1,6 +1,6 @@
-//! Self-update. Checks the release feed a minute after launch and every 6 hours of clock time
-//! (unless the person switched checks off: then only "Check now" asks, see `checks_on`). The 6
-//! hours count by the wall clock, looked at every 5 minutes, so a Mac that slept through them
+//! Self-update. Checks the release feed a minute after launch and every hour of clock time
+//! (unless the person switched checks off: then only "Check now" asks, see `checks_on`). The
+//! hour counts by the wall clock, looked at every 5 minutes, so a Mac that slept through it
 //! checks within minutes of waking: a sleeping thread's timer stops while the Mac sleeps, which
 //! left a tester a version behind for most of a day (Dec 10). It installs a newer
 //! version in the background and restarts into it once no MyDay window is in use. Updates are
@@ -34,7 +34,8 @@ pub fn update_now(app: AppHandle) {
     // A check already installing, or an install waiting to restart, sees the flag; else this one installs.
     tauri::async_runtime::block_on(check_and_install(app, true));
 }
-const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// Hourly, so a release reaches testers within the hour (it was 6 hours until Dec 14 2026).
+const EVERY: Duration = Duration::from_secs(60 * 60);
 /// How often the update thread looks at the clock to see whether `EVERY` has passed.
 const TICK: Duration = Duration::from_secs(5 * 60);
 

@@ -1,20 +1,29 @@
-//! Opt-in telemetry to PostHog: crash reports and one daily summary. Both are off until the person
-//! ticks them (the last onboarding step, or Settings › Privacy), and neither ever carries a window
-//! title, URL, app or site name, place, person, project or client name, screenshot or message.
+//! App reports to PostHog: crash reports and one daily summary of how MyDay is running. On by
+//! default, everywhere, with one switch to turn them off (Settings › Privacy on the Mac, Setup on
+//! the iPhone; the Mac's switch turns the iPhone's off too). Ayadi, 15-16 Dec 2026: "we follow the
+//! standard set by Mozilla and Proton". So nothing about the person's day is ever sent: no window
+//! title, URL, app or site name, place, person, project or client name, screenshot, message, hours,
+//! or how often they switch apps or tabs. Only how MyDay itself runs and is used.
 //!
-//! - Crash reports (`telemetry_crash` = "on"): a Rust panic or a web view error, as a PostHog
-//!   `$exception`: the kind of error, a scrubbed message (quoted text, paths and long numbers
-//!   removed) and where in MyDay's code it happened.
-//! - Usage (`telemetry_usage` = "on"): once a day, how MyDay did yesterday, built on this computer
-//!   by [`daily_summary`]: how often it was sure, how often and how it was corrected (work vs play,
-//!   project, client, as kinds never names), Quick check, time in MyDay, whether MyDay keeps itself
-//!   up to date (last check, what it found, the feed's version). Never the person's own hours.
-//!   And one `app_updated` event (from and to version) the first time a new version starts.
+//! - Crash reports: a Rust panic or a web view error, as a PostHog `$exception`: the kind of
+//!   error, a scrubbed message (quoted text, paths and long numbers removed) and where in MyDay's
+//!   code it happened.
+//! - Daily summary: once a day, how MyDay did yesterday, built on this device by
+//!   [`daily_summary`]: how often it was sure, how often and how it was corrected (work vs play,
+//!   project, client, as kinds never names), Quick check, how often MyDay was opened and for how
+//!   long, which screens, whether the iPhone is paired and its data arriving, whether MyDay keeps
+//!   itself up to date. And one `app_updated` event (from and to version) on a new version's first
+//!   start.
+//! - Switching off ([`switched_off`]) works like Firefox's deletion request: one last
+//!   `telemetry_off` event names the install's random id so its reports can be deleted, local
+//!   counters and unsent crash files are thrown away, and the id is forgotten. Switching back on
+//!   starts a new id.
 //!
 //! Events go to the PostHog project with `app = "myday"`, a random id made only for this
-//! (`telemetry_id`, not the sync device id), no person profile and no GeoIP. Sending uses the
-//! system `curl` (macOS, and Windows 10 1803+), so no HTTP stack is added to the app. The iPhone
-//! has no `curl`: it hands the request to `URLSession` through the phone plugin ([`set_poster`]).
+//! (`telemetry_id`, not the sync device id), no person profile, no GeoIP and no IP kept. Sending
+//! uses the system `curl` (macOS, and Windows 10 1803+), so no HTTP stack is added to the app. The
+//! iPhone has no `curl`: it hands the request to `URLSession` through the phone plugin
+//! ([`set_poster`]).
 //!
 //! - Freezes: a watchdog ([`watch_main_thread`]) pings the main thread every 2 s. When a ping
 //!   waits 10 s, it saves a crash report of kind "hang" (no message, no window, just where: the
@@ -40,9 +49,12 @@ const HOST: &str = match option_env!("MYDAY_POSTHOG_HOST") {
     None => "https://eu.i.posthog.com",
 };
 
-/// Settings the UI may set (see commands::set_setting).
-pub const CRASH: &str = "telemetry_crash";
-pub const USAGE: &str = "telemetry_usage";
+/// The one switch the UI may set (see commands::set_setting): "off" stops everything, anything
+/// else (and never set) is on. A new key, so the old opt-in boxes (`telemetry_crash`,
+/// `telemetry_usage`, off by default) don't carry over.
+pub const SWITCH: &str = "telemetry";
+/// On the iPhone: the Mac's switch, as the Mac last sent it. Off there turns the phone off too.
+pub const MAC_SWITCH: &str = "mac_telemetry";
 
 /// Web view errors sent per launch, so a render loop cannot flood anything.
 const JS_MAX_PER_LAUNCH: usize = 20;
@@ -57,8 +69,33 @@ pub fn set_poster(f: Poster) {
     let _ = POSTER.set(f);
 }
 
-pub fn on(conn: &Connection, key: &str) -> bool {
-    myday::setting(conn, key).as_deref() == Some("on")
+/// Whether reports go out: on unless switched off here (or, on the iPhone, on the Mac).
+pub fn enabled(conn: &Connection) -> bool {
+    let off = |k: &str| myday::setting(conn, k).as_deref() == Some("off");
+    !off(SWITCH) && !(cfg!(mobile) && off(MAC_SWITCH))
+}
+
+/// The switch went off (here, or on the Mac for an iPhone): the install's last report asks for its
+/// reports to be deleted, then everything kept for later reports goes, and the id is forgotten so
+/// switching back on starts a new one. Sent from its own thread; nothing waits for the network.
+pub fn switched_off(conn: &Connection, db_path: &Path) {
+    let _ = conn.execute_batch(COUNTS);
+    let _ = conn.execute("DELETE FROM telemetry_counts", []);
+    // Only next to a real database (an in-memory one has no folder of its own).
+    let dir = Some(crash_dir(db_path)).filter(|_| db_path.parent().is_some_and(|p| !p.as_os_str().is_empty()));
+    if let Some(Ok(entries)) = dir.map(std::fs::read_dir) {
+        for e in entries.flatten() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    let Some(id) = myday::setting(conn, "telemetry_id") else { return };
+    let _ = conn.execute("DELETE FROM settings WHERE key IN ('telemetry_id', 'telemetry_daily_sent', 'telemetry_last_sent')", []);
+    let request = body_for(&id, "telemetry_off", Map::new());
+    let _ = std::thread::Builder::new().name("telemetry".into()).spawn(move || {
+        if let Err(e) = post(&request) {
+            log::warn!("telemetry: deletion request not sent: {e}");
+        }
+    });
 }
 
 /// A random id made once for telemetry only, so its events cannot be tied to sync or anything else.
@@ -142,12 +179,16 @@ fn base_properties() -> Map<String, Value> {
 
 /// The exact request body for one event, as sent (and as shown in the app's preview).
 fn body(conn: &Connection, event: &str, props: Map<String, Value>) -> Value {
+    body_for(&distinct_id(conn), event, props)
+}
+
+fn body_for(id: &str, event: &str, props: Map<String, Value>) -> Value {
     let mut p = base_properties();
     p.extend(props);
     json!({
         "api_key": KEY,
         "event": event,
-        "distinct_id": distinct_id(conn),
+        "distinct_id": id,
         "timestamp": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
         "properties": Value::Object(p),
     })
@@ -372,10 +413,10 @@ fn last_crumbs(db_path: &Path) -> Vec<String> {
     std::fs::read_to_string(crumbs_file(db_path, true)).unwrap_or_default().lines().map(String::from).collect()
 }
 
-/// A web view error (window error or unhandled rejection), sent when crash reports are on.
+/// A web view error (window error or unhandled rejection), sent when reports are on.
 pub fn record_js_error(conn: &Connection, db_path: &Path, message: &str, source: Option<&str>, line: Option<u32>) {
     crumb(db_path, &format!("js error: {message}"));
-    if !on(conn, CRASH) || JS_SENT.fetch_add(1, Ordering::Relaxed) >= JS_MAX_PER_LAUNCH {
+    if !enabled(conn) || JS_SENT.fetch_add(1, Ordering::Relaxed) >= JS_MAX_PER_LAUNCH {
         return;
     }
     // The bundle's file name ("assets/index-3f2a.js"), never a full URL.
@@ -482,12 +523,12 @@ fn exception_props(r: &Value) -> Map<String, Value> {
     p
 }
 
-/// Sends saved crash reports when crash reports are on; deletes them unsent when off, so nothing
-/// waits on disk for a later "yes".
+/// Sends saved crash reports when reports are on; deletes them unsent when off, so nothing waits on
+/// disk for a later "on".
 pub fn flush_crashes(conn: &Connection, db_path: &Path) {
     let dir = crash_dir(db_path);
     let Ok(entries) = std::fs::read_dir(&dir) else { return };
-    let send = on(conn, CRASH);
+    let send = enabled(conn);
     for e in entries.flatten() {
         let path = e.path();
         if path.extension().and_then(|x| x.to_str()) != Some("json") {
@@ -539,53 +580,12 @@ fn pct(part: usize, whole: usize) -> i64 {
     }
 }
 
-/// How often attention moved on this computer that day, as orders of magnitude only: app switches
-/// (the app in front changed) and tab switches (the browser in front stayed, the site changed, so a
-/// click inside one site or app doesn't count). Never names, never exact counts. A switch is counted
-/// only when the next window follows within 30 s, so coming back after a break is not one. Rows from
-/// the iPhone or imported history are left out.
-#[cfg_attr(mobile, allow(dead_code))]
-fn switches(conn: &Connection, start: i64, end: i64) -> Value {
-    let rows: Vec<(String, Option<String>, i64, i64)> = conn
-        .prepare("SELECT bundle_id, domain, started_at, ended_at FROM sessions WHERE device_id = '' AND estimated = 0 AND started_at >= ?1 AND started_at < ?2 ORDER BY started_at")
-        .and_then(|mut s| s.query_map([start, end], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect())
-        .unwrap_or_default();
-    let (mut apps, mut tabs) = (0, 0);
-    for w in rows.windows(2) {
-        let ((pb, pd, _, pe), (b, d, s, _)) = (&w[0], &w[1]);
-        if s - pe > 30_000 {
-            continue;
-        }
-        if pb != b {
-            apps += 1;
-        } else if let (Some(pd), Some(d)) = (pd, d) {
-            if pd != d {
-                tabs += 1;
-            }
-        }
-    }
-    json!({ "apps": tier(apps), "tabs": tier(tabs) })
-}
-
-#[cfg_attr(mobile, allow(dead_code))]
-/// A count as its order of magnitude: "0", "1-9", "10-99", "100-999", "1k+". No 10k tier: that is a
-/// switch every 3 s for 9 hours, which nobody does, so a top tier there would never be used.
-fn tier(n: i64) -> &'static str {
-    match n {
-        i64::MIN..=0 => "0",
-        1..=9 => "1-9",
-        10..=99 => "10-99",
-        100..=999 => "100-999",
-        _ => "1k+",
-    }
-}
-
-// Counters kept on this computer between summaries: corrections, Quick check answers, time in
-// MyDay, screens opened. Nothing is counted while usage numbers are off.
+// Counters kept on this device between summaries: corrections, Quick check answers, time in
+// MyDay, screens opened. Nothing is counted while reports are off.
 const COUNTS: &str = "CREATE TABLE IF NOT EXISTS telemetry_counts (day TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, key))";
 
 pub fn bump(conn: &Connection, key: &str, n: i64) {
-    if n <= 0 || !on(conn, USAGE) {
+    if n <= 0 || !enabled(conn) {
         return;
     }
     let _ = conn.execute_batch(COUNTS);
@@ -639,7 +639,7 @@ pub fn correction_keys(old_cat: &str, old_kind: Option<&str>, old_project: Optio
 /// Counts one correction (Day view, Quick check, the phone): what MyDay said before, against the
 /// fix. `source` is where it was made ("fix" or "quick_check").
 pub fn note_fix(conn: &Connection, start: i64, end: i64, window_ids: &[i64], category: &str, project: Option<&str>, always: bool, source: &str) {
-    if !on(conn, USAGE) {
+    if !enabled(conn) {
         return;
     }
     let Ok(view) = myday::build_day(conn, &myday::date_of(start), capture::now_ms()) else { return };
@@ -691,7 +691,11 @@ pub fn daily_summary(conn: &Connection, date: &str) -> Result<Map<String, Value>
     // Counters from that day, grouped by their first part.
     let mut groups: Map<String, Value> = Map::new();
     let mut secs_in_myday = 0;
+    let mut opens = 0;
     for (k, v) in counts(conn, date) {
+        if k.starts_with("screen.") {
+            opens += v;
+        }
         if k == "myday_secs" {
             secs_in_myday = v;
             continue;
@@ -713,6 +717,7 @@ pub fn daily_summary(conn: &Connection, date: &str) -> Result<Map<String, Value>
 
     let g = |k: &str| myday::setting(conn, k);
     let phone_paired = conn.query_row("SELECT COUNT(*) FROM devices WHERE kind = 'iphone'", [], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+    let mac_paired = conn.query_row("SELECT COUNT(*) FROM devices WHERE kind = 'mac' AND id != ?1", [myday::device_id(conn)], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
     let days_since_install = g("first_run_at").and_then(|v| v.parse::<i64>().ok()).map(|f| (capture::now_ms() - f) / 86_400_000);
     let has_client = conn.query_row("SELECT COUNT(*) FROM clients WHERE kind = 'client'", [], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
 
@@ -738,6 +743,8 @@ pub fn daily_summary(conn: &Connection, date: &str) -> Result<Map<String, Value>
     p.insert("contribute_cards".into(), json!(contrib));
     // Time spent in MyDay's own windows, to the nearest 5 minutes.
     p.insert("minutes_in_myday".into(), json!(((secs_in_myday as f64) / 300.0).round() as i64 * 5));
+    // How many times a MyDay window came to the front (the sum of the screens below).
+    p.insert("opens".into(), json!(opens));
     p.insert("screens_opened".into(), groups.remove("screen").unwrap_or_else(|| json!({})));
     p.insert(
         "setup".into(),
@@ -745,12 +752,11 @@ pub fn daily_summary(conn: &Connection, date: &str) -> Result<Map<String, Value>
             "screenshots": g("screenshots").as_deref() != Some("off"),
             "icloud_sync": false,
             "iphone_paired": phone_paired,
+            "mac_paired": mac_paired,
             "has_client_projects": has_client,
         }),
     );
     p.insert("days_since_install".into(), json!(days_since_install));
-    #[cfg(desktop)]
-    p.insert("switches".into(), switches(conn, day.start, day.end));
     p.insert("iphone".into(), iphone_health(conn, capture::now_ms()));
     p.insert("updates".into(), updates_health(conn, groups.remove("updates"), capture::now_ms()));
     Ok(p)
@@ -794,7 +800,7 @@ fn updates_health(conn: &Connection, counted: Option<Value>, now: i64) -> Value 
     u
 }
 
-/// The first launch of a new version sends `app_updated` (from, to), when usage numbers are on, so
+/// The first launch of a new version sends `app_updated` (from, to), when reports are on, so
 /// how long testers take to get a release is known. The version seen is kept either way.
 fn note_version(conn: &Connection) {
     let now_v = env!("CARGO_PKG_VERSION");
@@ -802,7 +808,7 @@ fn note_version(conn: &Connection) {
     if before.as_deref() == Some(now_v) {
         return;
     }
-    if let Some(from) = before.filter(|_| on(conn, USAGE)) {
+    if let Some(from) = before.filter(|_| enabled(conn)) {
         let mut p = Map::new();
         p.insert("from".into(), json!(from));
         p.insert("to".into(), json!(now_v));
@@ -823,10 +829,10 @@ pub fn preview(conn: &Connection) -> Value {
     json!({ "crash": crash, "usage": usage })
 }
 
-/// Once a day: yesterday's summary, if usage is on and it was not sent yet.
+/// Once a day: yesterday's summary, if reports are on and it was not sent yet.
 fn send_daily(conn: &Connection) {
-    // The iPhone has no onboarding flag: it starts sending once usage is switched on in Setup.
-    if !on(conn, USAGE) || (!cfg!(mobile) && myday::setting(conn, "onboarded").as_deref() != Some("1")) {
+    // The Mac waits for the end of onboarding; the iPhone has no onboarding flag.
+    if !enabled(conn) || (!cfg!(mobile) && myday::setting(conn, "onboarded").as_deref() != Some("1")) {
         return;
     }
     let yesterday = myday::shift_date(&myday::today(), -1);
@@ -919,7 +925,7 @@ pub fn watch_main_thread<R: tauri::Runtime>(app: tauri::AppHandle<R>, db_path: P
 }
 
 /// Saves a freeze report (seconds waited and minutes since launch, nothing else) and sends it now
-/// if crash reports are on; otherwise [`flush_crashes`] deletes it.
+/// if reports are on; otherwise [`flush_crashes`] deletes it.
 fn record_hang(db_path: &Path, secs: u64, uptime_min: u64) {
     log::warn!("watchdog: main thread has not answered for {secs} s");
     let report = json!({ "kind": "hang", "secs": secs, "uptime_min": uptime_min, "at": capture::now_ms() });
@@ -1044,27 +1050,42 @@ mod tests {
     }
 
     #[test]
-    fn switches_are_orders_of_magnitude_without_names() {
-        assert_eq!([tier(0), tier(7), tier(10), tier(450), tier(999), tier(1000), tier(12_000)], ["0", "1-9", "10-99", "100-999", "100-999", "1k+", "1k+"]);
+    fn reports_are_on_until_switched_off_and_switching_off_forgets_the_install() {
         let conn = Connection::open_in_memory().unwrap();
         store::open_conn(&conn).unwrap();
-        let add = |b: &str, d: Option<&str>, s: i64, e: i64, dev: &str, est: i64| {
-            conn.execute(
-                "INSERT INTO sessions (bundle_id, app_name, domain, started_at, ended_at, device_id, estimated) VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6)",
-                rusqlite::params![b, d, s, e, dev, est],
-            )
-            .unwrap();
-        };
-        let s = 1_000;
-        add("com.apple.Terminal", None, 0, 10 * s, "", 0);
-        add("com.google.Chrome", Some("github.com"), 10 * s, 20 * s, "", 0); // app switch
-        add("com.google.Chrome", Some("github.com"), 20 * s, 30 * s, "", 0); // same site: nothing
-        add("com.google.Chrome", Some("notion.so"), 30 * s, 40 * s, "", 0); // tab switch
-        add("com.apple.Terminal", None, 40 * s, 50 * s, "", 0); // app switch
-        add("com.google.Chrome", Some("notion.so"), 600 * s, 610 * s, "", 0); // after a break: nothing
-        add("com.burbn.instagram", None, 610 * s, 620 * s, "phone-1", 0); // iPhone: left out
-        add("com.apple.Notes", None, 611 * s, 620 * s, "", 1); // imported history: left out
-        assert_eq!(switches(&conn, 0, 1_000 * s), json!({ "apps": "1-9", "tabs": "1-9" }));
-        assert_eq!(switches(&conn, 2_000 * s, 3_000 * s), json!({ "apps": "0", "tabs": "0" }));
+        // Never asked: on. The old opt-in boxes don't count.
+        myday::set_setting(&conn, "telemetry_crash", "off").unwrap();
+        myday::set_setting(&conn, "telemetry_usage", "off").unwrap();
+        assert!(enabled(&conn));
+        bump(&conn, "screen.day", 2);
+        assert_eq!(counts(&conn, &myday::today()), vec![("screen.day".to_string(), 2)]);
+        let id = distinct_id(&conn);
+        // Off: nothing counted, counters and the id gone, the deletion request names the old id.
+        myday::set_setting(&conn, SWITCH, "off").unwrap();
+        assert!(!enabled(&conn));
+        let dir = std::env::temp_dir().join(format!("myday-tel-{}", std::process::id()));
+        switched_off(&conn, &dir.join("myday.sqlite"));
+        assert!(counts(&conn, &myday::today()).is_empty());
+        assert!(myday::setting(&conn, "telemetry_id").is_none());
+        bump(&conn, "screen.day", 1);
+        assert!(counts(&conn, &myday::today()).is_empty());
+        assert_eq!(body_for(&id, "telemetry_off", Map::new())["distinct_id"], id.as_str());
+        // Back on: a new id.
+        myday::set_setting(&conn, SWITCH, "on").unwrap();
+        assert!(enabled(&conn));
+        assert_ne!(distinct_id(&conn), id);
+    }
+
+    #[test]
+    fn the_summary_says_how_often_myday_was_opened_and_nothing_about_switching() {
+        let conn = Connection::open_in_memory().unwrap();
+        store::open_conn(&conn).unwrap();
+        let day = myday::today();
+        bump(&conn, "screen.day", 3);
+        bump(&conn, "screen.settings", 1);
+        let p = daily_summary(&conn, &day).unwrap();
+        assert_eq!(p["opens"], 4);
+        assert!(p.get("switches").is_none());
+        assert_eq!(p["setup"]["mac_paired"], false);
     }
 }

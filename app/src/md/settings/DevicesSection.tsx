@@ -1,5 +1,6 @@
 /** Settings › Devices and sync: the iPhone (with how fresh its Health and places are here), pairing,
  *  Android TV, sync, and the recovery phrase. */
+import { THIS_MAC } from "../../platform";
 import { useCallback, useEffect, useState } from "react";
 import { Group, Row } from "../../Settings";
 import { md, type Pairing, type PhoneFeed, type PhoneFreshness, type SyncStatus } from "../api";
@@ -146,7 +147,7 @@ function Sync() {
   if (!sync) return null;
   return (
     <Group title="Sync" note={sync.last_error ?? msg ?? "Files are encrypted by MyDay with a key only your devices hold. Screenshots never leave this computer."}>
-      <Row label="Same Wi-Fi" hint={sync.lan_port ? `Devices on your network sync directly, port ${sync.lan_port}.` : "Opens once a device is paired. Until then this Mac listens on no port."}>
+      <Row label="Same Wi-Fi" hint={sync.lan_port ? `Devices on your network sync directly, port ${sync.lan_port}.` : `Opens once a device is paired. Until then ${THIS_MAC} listens on no port.`}>
         <span className={`pill ${sync.lan_port ? "ok" : ""}`}>{sync.lan_port ? "On" : "Off"}</span>
       </Row>
       <Row label="Last sync" hint={`${ago(sync.last_sync)} · ${sync.sent_files.toLocaleString("en-GB")} files sent, ${sync.received_files.toLocaleString("en-GB")} received${sync.peers.length ? ` · with ${sync.peers.join(", ")}` : ""}`}>

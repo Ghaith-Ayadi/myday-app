@@ -608,6 +608,10 @@ fn clean_discover_temp() {
 /// Starts the backfill thread: waits for Full Disk Access, then runs unless it has already finished.
 /// Calling it while the thread is alive does nothing. Offered but not asked for: does nothing.
 pub fn start(db_path: PathBuf, app: tauri::AppHandle) {
+    // The past weeks come from the Mac's own Screen Time stream; Windows keeps no such history.
+    if !cfg!(target_os = "macos") {
+        return;
+    }
     if RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }

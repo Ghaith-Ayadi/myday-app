@@ -897,10 +897,10 @@ export const preview = {
         quick_check: { answered: 5, skipped: 1 },
         contribute_cards: 0,
         minutes_in_myday: 15,
+        opens: 14,
         screens_opened: { popover: 9, day: 3, week: 1, rules: 1 },
-        setup: { screenshots: true, icloud_sync: true, iphone_paired: true, batch_engine: true, has_client_projects: true },
+        setup: { screenshots: true, icloud_sync: false, iphone_paired: true, mac_paired: false, has_client_projects: true },
         days_since_install: 5,
-        switches: { apps: "100-999", tabs: "100-999" },
       }),
     };
   },

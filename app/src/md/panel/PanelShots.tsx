@@ -1,4 +1,5 @@
 /** Screenshots in the panel (Mac only): a film strip with its count, opening the lightbox. */
+import { THIS_MAC } from "../../platform";
 import type { Shot } from "../api";
 import { Thumb } from "../Shots";
 import type { PEntry } from "./model";
@@ -17,7 +18,7 @@ export function ShotStrip({ shots, onOpen, label = true }: { shots: Shot[]; onOp
       {label && (
         <div className="sp-shots-h">
           <span className="sp-shname">{shots.length} screenshots</span>
-          <span className="sp-sec">Stay on this Mac</span>
+          <span className="sp-sec">Stay on {THIS_MAC}</span>
         </div>
       )}
       <div className="sp-film" role="list" aria-label={`${shots.length} screenshots`}>

@@ -1,3 +1,4 @@
+import { THE_MAC } from "../platform";
 import { useCallback, useEffect, useState } from "react";
 import { inTauri } from "../api";
 import { md, type Card, type DayView, type PhoneData, type ProjectInfo, type QuickCheckView } from "./api";
@@ -333,7 +334,7 @@ function DayTab({ date }: { date: string | null }) {
                     end: c.end,
                     color: catColor(c.category, cats),
                     title: cardTitle(c),
-                    sub: c.top.slice(0, 3).map((t) => t.label).join(", ") || (c.kind === "break" ? "Away from the Mac" : ""),
+                    sub: c.top.slice(0, 3).map((t) => t.label).join(", ") || (c.kind === "break" ? `Away from ${THE_MAC}` : ""),
                     onClick: () => open({ start: c.start, end: c.end, title: cardTitle(c), card: c }),
                   }))}
               />
@@ -509,7 +510,7 @@ function CardRow({ c, dayEnd, icons, info, onOpen, onRenamed }: { c: Card; dayEn
               ))}
             </span>
           )}
-          {tops.length ? tops.join(", ") : away ? "Away from the Mac" : ""}
+          {tops.length ? tops.join(", ") : away ? `Away from ${THE_MAC}` : ""}
 
         </small>
       </span>

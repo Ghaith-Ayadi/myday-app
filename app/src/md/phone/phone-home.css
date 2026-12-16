@@ -314,3 +314,17 @@ html.m-page body:has(.px) :is(input, textarea, [contenteditable="true"]) { -webk
 .px-qc-page .mc-foot-slot { padding: 0 0 4px !important; }
 
 .px-page-failed { margin: 48px 24px; color: var(--ink-2, #8a857e); font-size: 15px; line-height: 1.45; text-align: center; }
+
+/* Dec 15 (Ayadi's 1.1.5 screenshot). The Mac's round 14 made the band head an overlay on the strip
+   (hover-only lanes button); the phone shares .hxa-band, so its "Your 24 hours" title landed on the
+   strip and the lanes button vanished (no hover on a phone). The phone keeps its own head row. */
+.hx.px .hxa-band.px-band .hxa-band-head { position: static; inset: auto; display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; min-height: 30px; pointer-events: auto; z-index: auto; }
+.hx.px .hxa-band.px-band .hxa-band-head .hxa-expand { position: static; opacity: 1; visibility: visible; pointer-events: auto; box-shadow: inset 0 0 0 1px var(--line); }
+.hx.px .hxa-band.px-band .hxa-band-head .hxa-expand::before { content: none; }
+/* Under the floating bar, the page fades to its own background instead of running under the buttons. */
+.px-foot-fade { position: fixed; z-index: 34; left: 0; right: 0; bottom: 0; height: calc(104px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--bg) 62%); pointer-events: none; }
+/* The phone-only note took the Mac's light --surface: white card, white heading in the dark app. */
+.hx.px .m-nudge.px-nudge { background: var(--paper); color: var(--soft); border-color: var(--line); border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.45; }
+/* Month cells are too narrow on a phone for the word "Loading" (it ran into the next day): three pulsing dots. */
+.px-month .hxm-day .w.m-loading-t { font-size: 0 !important; overflow: hidden; }
+.px-month .hxm-day .w.m-loading-t::after { content: "···"; font-size: 14px; letter-spacing: .05em; }

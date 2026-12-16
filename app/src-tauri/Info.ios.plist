@@ -8,10 +8,6 @@
   <string>MyDay only reads from Health and never saves anything to it.</string>
   <key>NSMotionUsageDescription</key>
   <string>MyDay sees when you were moving, so it can tell when you went to bed and got up. It never sees where, and nothing leaves your devices except to your own Mac, encrypted.</string>
-  <key>NSLocationWhenInUseUsageDescription</key>
-  <string>MyDay notes the places you spend time (home, work, the gym) so your day has its places. Coordinates stay on this iPhone, and no one is asked what the places are.</string>
-  <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-  <string>MyDay uses low-power visit detection, not GPS tracking, to note the places you spend time. Coordinates stay on this iPhone, and no one is asked what the places are.</string>
   <key>NSCameraUsageDescription</key>
   <string>MyDay uses the camera only to scan the pairing code your Mac shows.</string>
   <key>NSLocalNetworkUsageDescription</key>
@@ -22,7 +18,6 @@
   </array>
   <key>UIBackgroundModes</key>
   <array>
-    <string>location</string>
     <string>fetch</string>
   </array>
   <key>BGTaskSchedulerPermittedIdentifiers</key>

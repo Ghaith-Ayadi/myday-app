@@ -25,17 +25,51 @@ use serde_json::{json, Value};
 
 use crate::myday;
 
+/// Read tools: answer questions, change nothing.
+fn read_only(title: &str) -> Value {
+    json!({"title": title, "readOnlyHint": true, "openWorldHint": false})
+}
+
+/// Write tools: change rules or labels (each change can be undone in MyDay › Settings › Claude).
+fn writes(title: &str, destructive: bool) -> Value {
+    json!({"title": title, "readOnlyHint": false, "destructiveHint": destructive, "idempotentHint": false, "openWorldHint": false})
+}
+
 fn tools() -> Value {
+    let day = |d: &str| json!({"type": "string", "description": d});
     json!([
-        {"name": "get_day", "description": "Where each minute of a day went: totals per category (Work, Play, Sleep, Other, Untracked add up to the day; Move and People ride on top), time per project, and the day's sessions, breaks and distractions.",
-         "inputSchema": {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD, local. Default today."}}}},
-        {"name": "get_week", "description": "Totals per category and project for each day of the week containing the date.",
-         "inputSchema": {"type": "object", "properties": {"date": {"type": "string"}}}},
-        {"name": "list_unsure", "description": "Windows Myday is unsure how to label on a date, with the likeliest answers.",
-         "inputSchema": {"type": "object", "properties": {"date": {"type": "string"}}}},
-        {"name": "list_rules", "description": "Every labeling rule, in the order they are checked.",
+        {"name": "get_day", "title": "Get a day", "annotations": read_only("Get a day"),
+         "description": "Where each minute of a day went: totals per category (Work, Play, Sleep, Other, Untracked add up to the day; Move and People ride on top), time per project, and the day's sessions, breaks and distractions.",
+         "inputSchema": {"type": "object", "properties": {"date": day("YYYY-MM-DD, local. Default today.")}}},
+        {"name": "get_week", "title": "Get a week", "annotations": read_only("Get a week"),
+         "description": "Totals per category and project for each day of the week (Monday to Sunday) containing the date.",
+         "inputSchema": {"type": "object", "properties": {"date": day("YYYY-MM-DD, local. Default today.")}}},
+        {"name": "get_range", "title": "Get totals for a stretch of days", "annotations": read_only("Get totals for a stretch of days"),
+         "description": "Totals per category and project over any stretch of days (a month, the last 30 days), with the average per day. At most 62 days per call. Set by_day for each day's totals too.",
+         "inputSchema": {"type": "object", "required": ["start"], "properties": {
+            "start": day("First day, YYYY-MM-DD, local."),
+            "end": day("Last day, included, YYYY-MM-DD, local. Default today."),
+            "by_day": {"type": "boolean", "description": "Also list each day's totals. Default false."}}}},
+        {"name": "list_projects", "title": "List projects", "annotations": read_only("List projects"),
+         "description": "Every project (personal or client) with its time over the last days, how many days it was worked on, and the last day it was.",
+         "inputSchema": {"type": "object", "properties": {"days": {"type": "integer", "description": "How many days back, today included. Default 30, at most 62."}}}},
+        {"name": "find_time", "title": "Find time spent in an app or site", "annotations": read_only("Find time spent in an app or site"),
+         "description": "How much time went to apps or sites whose name, bundle id or domain contains the query (\"youtube\", \"figma\"), per day, with the first and last time seen. Matches app and site names only, never window titles. Overlapping time on several devices counts once. At most 92 days.",
+         "inputSchema": {"type": "object", "required": ["query"], "properties": {
+            "query": {"type": "string", "description": "Part of an app name, bundle id or domain"},
+            "start": day("First day, YYYY-MM-DD, local. Default 29 days before end."),
+            "end": day("Last day, included, YYYY-MM-DD, local. Default today.")}}},
+        {"name": "list_unsure", "title": "List unsure time", "annotations": read_only("List unsure time"),
+         "description": "Time MyDay is unsure how to label on a date, with the likeliest answers.",
+         "inputSchema": {"type": "object", "properties": {"date": day("YYYY-MM-DD, local. Default today.")}}},
+        {"name": "list_rules", "title": "List labeling rules", "annotations": read_only("List labeling rules"),
+         "description": "Every labeling rule, in the order they are checked.",
          "inputSchema": {"type": "object", "properties": {}}},
-        {"name": "add_rule", "description": "Adds a rule: windows matching every given condition get the category (and project, for work). Checked before older rules.",
+        {"name": "get_categories", "title": "List categories", "annotations": read_only("List categories"),
+         "description": "Categories and whether each is exclusive or an overlay.",
+         "inputSchema": {"type": "object", "properties": {}}},
+        {"name": "add_rule", "title": "Add a labeling rule", "annotations": writes("Add a labeling rule", false),
+         "description": "Adds a rule: windows matching every given condition get the category (and project, for work). Checked before older rules. Needs \"Let Claude change rules and fix time\" on in MyDay › Settings › Claude.",
          "inputSchema": {"type": "object", "required": ["category"], "properties": {
             "category": {"type": "string", "description": "work, play, other, or a user category id"},
             "project": {"type": "string", "description": "For work: the project name"},
@@ -43,15 +77,15 @@ fn tools() -> Value {
             "domain": {"type": "string", "description": "A site and its subdomains"},
             "title": {"type": "string", "description": "Case-insensitive part of the window title"},
             "folder": {"type": "string", "description": "A work folder path"},
-            "account": {"type": "string"}}}},
-        {"name": "remove_rule", "description": "Removes a rule made by add_rule or by a fix (ids starting with c:).",
-         "inputSchema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
-        {"name": "relabel", "description": "Sets the category (and project) of a span of time, as if you fixed the block in the app. At most 24 hours per call.",
+            "account": {"type": "string", "description": "An account or profile name (Chrome profile, Slack workspace)"}}}},
+        {"name": "remove_rule", "title": "Remove a labeling rule", "annotations": writes("Remove a labeling rule", true),
+         "description": "Removes a rule made by add_rule or by a fix (ids starting with c:). Needs \"Let Claude change rules and fix time\" on in MyDay › Settings › Claude.",
+         "inputSchema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string", "description": "The rule's id from list_rules"}}}},
+        {"name": "relabel", "title": "Fix the label of a stretch of time", "annotations": writes("Fix the label of a stretch of time", true),
+         "description": "Sets the category (and project) of a span of time, as if you fixed the block in the app. At most 24 hours per call. Needs \"Let Claude change rules and fix time\" on in MyDay › Settings › Claude.",
          "inputSchema": {"type": "object", "required": ["start", "end", "category"], "properties": {
-            "start": {"type": "integer", "description": "Unix ms"}, "end": {"type": "integer"},
-            "category": {"type": "string"}, "project": {"type": "string"}}}},
-        {"name": "get_categories", "description": "Categories and whether each is exclusive or an overlay.",
-         "inputSchema": {"type": "object", "properties": {}}}
+            "start": {"type": "integer", "description": "Unix ms"}, "end": {"type": "integer", "description": "Unix ms"},
+            "category": {"type": "string"}, "project": {"type": "string"}}}}
     ])
 }
 
@@ -76,6 +110,170 @@ fn get_day(conn: &rusqlite::Connection, date: &str, now: i64) -> Result<Value, S
         })).collect::<Vec<_>>(),
         "unsure_blocks": v.unsure_blocks,
         "settling": v.day.settling
+    }))
+}
+
+/// The most days `get_range` and `list_projects` build in one call (each day is built like the app's
+/// own day view).
+const RANGE_MAX_DAYS: i64 = 62;
+
+/// The most days `find_time` reads in one call (raw windows only, so it can reach further).
+const FIND_MAX_DAYS: i64 = 92;
+
+/// Each date from `start` to `end`, both included, refusing a stretch longer than `max` days.
+fn dates_between(start: &str, end: &str, max: i64) -> Result<Vec<String>, String> {
+    let p = |d: &str| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").map_err(|_| format!("{d} is not a YYYY-MM-DD date"));
+    let (a, b) = (p(start)?, p(end)?);
+    if b < a {
+        return Err("end is before start".into());
+    }
+    let n = (b - a).num_days() + 1;
+    if n > max {
+        return Err(format!("that is {n} days; ask for at most {max} days per call"));
+    }
+    Ok((0..n).map(|i| (a + chrono::Duration::days(i)).format("%Y-%m-%d").to_string()).collect())
+}
+
+/// One day's totals and project times in minutes, or None for a day that has not started.
+struct DayTotals {
+    date: String,
+    totals: Vec<(String, i64, bool)>,
+    projects: Vec<(String, i64)>,
+}
+
+fn day_totals(conn: &rusqlite::Connection, dates: &[String], now: i64) -> Result<Vec<DayTotals>, String> {
+    let mut out = Vec::new();
+    for d in dates {
+        if myday::day_bounds(d)?.0 > now {
+            continue;
+        }
+        let v = myday::build_day(conn, d, now)?;
+        out.push(DayTotals {
+            date: d.clone(),
+            totals: v.day.totals.iter().map(|t| (t.key.clone(), t.ms, t.overlay)).collect(),
+            projects: v.day.projects.iter().map(|p| (p.name.clone(), p.ms)).collect(),
+        });
+    }
+    Ok(out)
+}
+
+/// Totals for a stretch of days: per category and project, with the average per day.
+fn get_range(conn: &rusqlite::Connection, start: &str, end: &str, by_day: bool, now: i64) -> Result<Value, String> {
+    let days = day_totals(conn, &dates_between(start, end, RANGE_MAX_DAYS)?, now)?;
+    let n = days.len().max(1) as i64;
+    let mut cats: Vec<(String, i64, bool)> = Vec::new();
+    let mut projects: Vec<(String, i64)> = Vec::new();
+    for d in &days {
+        for (k, ms, overlay) in &d.totals {
+            match cats.iter_mut().find(|c| &c.0 == k) {
+                Some(c) => c.1 += ms,
+                None => cats.push((k.clone(), *ms, *overlay)),
+            }
+        }
+        for (name, ms) in &d.projects {
+            match projects.iter_mut().find(|p| &p.0 == name) {
+                Some(p) => p.1 += ms,
+                None => projects.push((name.clone(), *ms)),
+            }
+        }
+    }
+    projects.sort_by(|a, b| b.1.cmp(&a.1));
+    let mut v = json!({
+        "start": start, "end": end, "days": days.len(),
+        "totals": cats.iter().map(|(k, ms, overlay)| json!({"category": k, "time": mins(*ms), "minutes": ms / 60_000, "per_day": mins(ms / n), "overlay": overlay})).collect::<Vec<_>>(),
+        "projects": projects.iter().map(|(name, ms)| json!({"project": name, "time": mins(*ms), "minutes": ms / 60_000, "per_day": mins(ms / n)})).collect::<Vec<_>>()
+    });
+    if by_day {
+        v["by_day"] = json!(days.iter().map(|d| json!({
+            "date": d.date,
+            "totals": d.totals.iter().map(|(k, ms, _)| json!({"category": k, "minutes": ms / 60_000})).collect::<Vec<_>>(),
+            "projects": d.projects.iter().map(|(name, ms)| json!({"project": name, "minutes": ms / 60_000})).collect::<Vec<_>>()
+        })).collect::<Vec<_>>());
+    }
+    Ok(v)
+}
+
+/// Every project with its time over the last `days` days, days worked on, and the last such day.
+fn list_projects(conn: &rusqlite::Connection, days: i64, now: i64) -> Result<Value, String> {
+    let days = days.clamp(1, RANGE_MAX_DAYS);
+    let today = myday::date_of(now);
+    let built = day_totals(conn, &dates_between(&myday::shift_date(&today, 1 - days), &today, RANGE_MAX_DAYS)?, now)?;
+    let infos = myday::project_infos(conn);
+    let mut rows: Vec<(String, String, bool, i64, usize, Option<String>)> = infos.iter().map(|p| (p.name.clone(), p.kind.clone(), p.archived, 0, 0, None)).collect();
+    for d in &built {
+        for (name, ms) in d.projects.iter().filter(|p| p.1 > 0) {
+            let i = match rows.iter().position(|r| r.0.eq_ignore_ascii_case(name)) {
+                Some(i) => i,
+                None => {
+                    rows.push((name.clone(), "personal".into(), false, 0, 0, None));
+                    rows.len() - 1
+                }
+            };
+            rows[i].3 += ms;
+            rows[i].4 += 1;
+            rows[i].5 = Some(d.date.clone());
+        }
+    }
+    rows.sort_by(|a, b| b.3.cmp(&a.3).then(a.0.to_lowercase().cmp(&b.0.to_lowercase())));
+    Ok(json!({
+        "days": days,
+        "projects": rows.iter().map(|(name, kind, archived, ms, worked, last)| json!({"project": name, "kind": kind, "archived": archived, "time": mins(*ms), "minutes": ms / 60_000, "days_worked": worked, "last_worked": last})).collect::<Vec<_>>()
+    }))
+}
+
+/// Time in apps or sites matching `query` (name, bundle id or domain; never the window title),
+/// per day, with the overlap between devices counted once.
+fn find_time(conn: &rusqlite::Connection, query: &str, start: &str, end: &str) -> Result<Value, String> {
+    let q = query.trim().to_lowercase();
+    if q.chars().count() < 2 {
+        return Err("query needs at least 2 characters".into());
+    }
+    let dates = dates_between(start, end, FIND_MAX_DAYS)?;
+    let (from, _) = myday::day_bounds(&dates[0])?;
+    let (_, to) = myday::day_bounds(dates.last().unwrap())?;
+    let windows = myday::windows(conn, from, to).map_err(|e| e.to_string())?;
+    let hit = |w: &myday_core::model::Window| {
+        !w.private && (w.app_name.to_lowercase().contains(&q) || w.bundle_id.to_lowercase().contains(&q) || w.domain.as_deref().is_some_and(|d| d.to_lowercase().contains(&q)))
+    };
+    let mut spans: Vec<(i64, i64)> = Vec::new();
+    let mut names: Vec<(String, i64)> = Vec::new();
+    for w in windows.iter().filter(|w| hit(w)) {
+        let (a, b) = (w.start.max(from), w.end.min(to));
+        if b <= a {
+            continue;
+        }
+        spans.push((a, b));
+        let name = w.domain.clone().filter(|d| !d.is_empty() && d.to_lowercase().contains(&q)).unwrap_or_else(|| w.app_name.clone());
+        match names.iter_mut().find(|n| n.0 == name) {
+            Some(n) => n.1 += b - a,
+            None => names.push((name, b - a)),
+        }
+    }
+    // One timeline: overlapping spans (the same video on the phone and the Mac) count once.
+    spans.sort();
+    let mut merged: Vec<(i64, i64)> = Vec::new();
+    for (a, b) in spans {
+        match merged.last_mut() {
+            Some(m) if a <= m.1 => m.1 = m.1.max(b),
+            _ => merged.push((a, b)),
+        }
+    }
+    let mut per_day: Vec<Value> = Vec::new();
+    for d in &dates {
+        let (ds, de) = myday::day_bounds(d)?;
+        let ms: i64 = merged.iter().map(|(a, b)| (b.min(&de) - a.max(&ds)).max(0)).sum();
+        if ms >= 60_000 {
+            per_day.push(json!({"date": d, "time": mins(ms), "minutes": ms / 60_000}));
+        }
+    }
+    names.sort_by(|a, b| b.1.cmp(&a.1));
+    let total: i64 = merged.iter().map(|(a, b)| b - a).sum();
+    Ok(json!({
+        "query": query, "start": start, "end": end,
+        "time": mins(total), "minutes": total / 60_000,
+        "matches": names.iter().take(10).map(|(n, ms)| json!({"name": n, "time": mins(*ms), "minutes": ms / 60_000})).collect::<Vec<_>>(),
+        "first_seen": merged.first().map(|m| m.0), "last_seen": merged.last().map(|m| m.1),
+        "per_day": per_day
     }))
 }
 
@@ -177,6 +375,9 @@ fn log_line(name: &str, args: &Value, ok: bool) -> Value {
         }
         "remove_rule" => s("id").unwrap_or_default(),
         "relabel" => s("project").or_else(|| s("category")).unwrap_or_default(),
+        "find_time" => s("query").unwrap_or_default(),
+        "get_range" => format!("{} – {}", s("start").unwrap_or_default(), s("end").unwrap_or_default()),
+        "list_projects" => args.get("days").and_then(|d| d.as_i64()).map(|d| format!("{d} days")).unwrap_or_default(),
         _ => s("date").unwrap_or_default(),
     };
     json!({"at": crate::capture::now_ms(), "tool": name, "what": scrubber().scrub(&what), "ok": ok})
@@ -291,6 +492,16 @@ fn call_inner(conn: &rusqlite::Connection, name: &str, args: &Value) -> Result<V
     let s = |k: &str| args.get(k).and_then(|v| v.as_str()).filter(|v| !v.is_empty()).map(String::from);
     match name {
         "get_day" => get_day(&conn, &date, now),
+        "get_range" => {
+            let start = s("start").ok_or("start is required")?;
+            get_range(conn, &start, &s("end").unwrap_or_else(myday::today), args.get("by_day").and_then(|b| b.as_bool()).unwrap_or(false), now)
+        }
+        "list_projects" => list_projects(conn, args.get("days").and_then(|d| d.as_i64()).unwrap_or(30), now),
+        "find_time" => {
+            let query = s("query").ok_or("query is required")?;
+            let end = s("end").unwrap_or_else(myday::today);
+            find_time(conn, &query, &s("start").unwrap_or_else(|| myday::shift_date(&end, -29)), &end)
+        }
         "get_week" => {
             let w = myday::build_week(&conn, &date, now)?;
             Ok(json!(w.iter().map(|d| json!({
@@ -349,7 +560,7 @@ fn handle(msg: &Value) -> Option<Value> {
             "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "myday", "version": env!("CARGO_PKG_VERSION")},
-            "instructions": "Myday knows where each minute of the user's day went on their Mac and phone. Read with get_day and get_week; fix labels with add_rule or relabel. Times are Unix ms; dates are local YYYY-MM-DD."
+            "instructions": "MyDay knows where each minute of the user's day went on their Mac and phone, and keeps it on their Mac. Read one day with get_day, a week with get_week, any stretch of days with get_range, projects with list_projects, and time in one app or site with find_time. Fix labels with add_rule or relabel (only when the user allowed it in MyDay). Answers name apps, sites, projects and categories, never screen contents. Times are Unix ms; dates are local YYYY-MM-DD."
         })),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": tools()})),
@@ -576,6 +787,59 @@ mod tests {
         // Reads carry nothing to undo.
         call_on(&conn, "get_categories", &json!({})).unwrap();
         assert!(log(&conn)[0].get("undo").is_none());
+    }
+
+    #[test]
+    fn every_tool_has_a_title_and_read_or_write_hints() {
+        for t in tools().as_array().unwrap() {
+            let a = &t["annotations"];
+            assert!(t["title"].is_string() && a["title"] == t["title"], "{t}");
+            let name = t["name"].as_str().unwrap();
+            let ro = a["readOnlyHint"].as_bool().unwrap();
+            assert_eq!(ro, !WRITE_TOOLS.contains(&name), "{name}");
+            if !ro {
+                assert!(a["destructiveHint"].is_boolean(), "{name}");
+            }
+            assert!(!t["description"].as_str().unwrap().contains("Myday"), "{name}");
+        }
+    }
+
+    #[test]
+    fn range_projects_and_find_time() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        crate::store::open_conn(&conn).unwrap();
+        let t = 1_795_270_000_000i64;
+        let day = myday::date_of(t);
+        // YouTube on the Mac and, overlapping by 10 minutes, on the phone; Figma apart; a private window.
+        for (bundle, app, title, domain, a, b, private) in [
+            ("com.google.Chrome", "Chrome", "SECRET video", "www.youtube.com", t, t + 30 * 60_000, 0),
+            ("com.google.ios.youtube", "YouTube", "SECRET too", "", t + 20 * 60_000, t + 40 * 60_000, 0),
+            ("com.figma.Desktop", "Figma", "youtube thumbnail", "", t + 50 * 60_000, t + 70 * 60_000, 0),
+            ("com.google.Chrome", "Chrome", "x", "youtube.com", t + 80 * 60_000, t + 90 * 60_000, 1),
+        ] {
+            conn.execute(
+                "INSERT INTO sessions (bundle_id, app_name, title, domain, started_at, ended_at, private) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                rusqlite::params![bundle, app, title, domain, a, b, private],
+            )
+            .unwrap();
+        }
+        let f = find_time(&conn, "youtube", &myday::shift_date(&day, -1), &day).unwrap();
+        // 0-40 min once (overlap counted once); Figma's title and the private window don't count.
+        assert_eq!(f["minutes"], 40, "{f}");
+        assert!(!f.to_string().contains("SECRET") && !f.to_string().contains("Figma"), "{f}");
+        assert!(find_time(&conn, "y", &day, &day).is_err());
+        assert!(find_time(&conn, "youtube", &myday::shift_date(&day, -100), &day).unwrap_err().contains("at most"));
+        let now = t + 3 * 3_600_000;
+        let r = get_range(&conn, &day, &day, true, now).unwrap();
+        assert_eq!(r["days"], 1, "{r}");
+        assert!(r["by_day"].as_array().unwrap().len() == 1, "{r}");
+        assert!(get_range(&conn, &day, &myday::shift_date(&day, -1), false, now).is_err());
+        let p = list_projects(&conn, 7, now).unwrap();
+        assert_eq!(p["days"], 7, "{p}");
+        // Every listed tool answers through call_on.
+        for (name, args) in [("get_range", json!({"start": day, "end": day})), ("list_projects", json!({"days": 3})), ("find_time", json!({"query": "figma", "start": day, "end": day}))] {
+            call_on(&conn, name, &args).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
     }
 
     #[test]
