@@ -90,6 +90,10 @@ The onboarding asks for three permissions.
 
 The iPhone app adds sleep, steps, workouts and the places you stop at. Open [trymyday.com](https://trymyday.com) on your phone, tap the TestFlight link and install it. Then scan the QR code the Mac app shows you, and the two pair. From then on they sync over your own Wi-Fi, never through the internet.
 
+### In Raycast
+
+If you live in [Raycast](https://raycast.com), get the [MyDay extension](https://raycast.com/ghaith_ayadi/myday). Five widgets sit above Raycast's search and show your day so far: Today, Today and Projects, Projects, Day so Far and This Week. They read from the MyDay app on the same Mac and never go online. Its code is in [raycast/](https://github.com/raycast/extensions/tree/main/extensions/myday) in Raycast's repo.
+
 ## Privacy
 
 Your day stays between you and god 🙈… Data lives on your Mac, in one SQLite file. There is no MyDay account and no MyDay server, and I can't see your stuff. Your iPhone syncs to the Mac over your own Wi-Fi, end-to-end encrypted. Screen text never leaves the device and is deleted (after 30 days because rules are applied retroactively too). App reports are on by default, like Firefox and Proton, and one switch in Settings turns them off. They never send your numbers, titles or names ([what's sent](https://trymyday.com/telemetry)). The [privacy page](https://trymyday.com/privacy#online) lists every time the app goes online, and the same text is in [PRIVACY.md](PRIVACY.md).
