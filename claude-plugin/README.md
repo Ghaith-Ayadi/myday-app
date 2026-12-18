@@ -28,7 +28,7 @@ If you already connected MyDay to Claude from MyDay › Settings › Claude, you
 
 ## What it includes
 
-**The MyDay MCP server**, which runs on your Mac from the MyDay app (`bin/myday-mcp` starts `/Applications/MyDay.app/Contents/MacOS/myday --mcp`). Its tools:
+**The MyDay MCP server**, which runs on your Mac from the MyDay app (`bin/myday-mcp.sh` starts `/Applications/MyDay.app/Contents/MacOS/myday --mcp`). Its tools:
 
 | Tool | Reads or writes | What it does |
 | --- | --- | --- |
